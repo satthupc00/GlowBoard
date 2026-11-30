@@ -100,10 +100,11 @@ function readRows(sh) {
   for (let r = h + 1; r < v.length; r++) {
     const id = cI >= 0 ? String(v[r][cI]).trim() : '';
     if (id) lastId = id;
-    const a = String(v[r][cA]).trim();
-    if (!a) continue;
+    const a = String(v[r][cA]).trim(), st = String(v[r][cS]).trim();
     const d = cD >= 0 ? (String(v[r][cD]).split('\n').map(function (x) { return x.trim(); }).filter(String)[0] || '') : '';
-    rows.push([a, String(v[r][cS]).trim(), id || lastId, d.slice(0, 90)]);
+    // Chưa assign cho ai: vẫn lấy nếu có Status và là task thật (có miêu tả; sheet không có cột miêu tả thì cần ID)
+    if (!a && !(st && (cD >= 0 ? d : id))) continue;
+    rows.push([a, st, id || lastId, d.slice(0, 90)]);
   }
   return rows;
 }

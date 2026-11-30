@@ -404,6 +404,7 @@
   .op{display:flex;align-items:center;gap:6px;padding:3px 6px 3px 31px;border-radius:6px;font-size:13px;cursor:pointer;transition:background .12s}
   .op:hover,.op.open{background:var(--hover)}
   .op .av{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;color:#1d1f23;flex:none;margin-right:3px}
+  .op .pn.none{color:var(--mute);font-style:italic}
   .op .pn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pill{flex:none;font-size:11px;padding:0 6px;height:18px;line-height:18px;border-radius:9px;font-weight:600}
   .pill.wip{color:var(--warn);background:rgba(242,184,75,.12)}
@@ -637,10 +638,11 @@ function readRows(sh) {
   for (let r = h + 1; r < v.length; r++) {
     const id = cI >= 0 ? String(v[r][cI]).trim() : '';
     if (id) lastId = id;
-    const a = String(v[r][cA]).trim();
-    if (!a) continue;
+    const a = String(v[r][cA]).trim(), st = String(v[r][cS]).trim();
     const d = cD >= 0 ? (String(v[r][cD]).split('\n').map(function (x) { return x.trim(); }).filter(String)[0] || '') : '';
-    rows.push([a, String(v[r][cS]).trim(), id || lastId, d.slice(0, 90)]);
+    // Chưa assign cho ai: vẫn lấy nếu có Status và là task thật (có miêu tả; sheet không có cột miêu tả thì cần ID)
+    if (!a && !(st && (cD >= 0 ? d : id))) continue;
+    rows.push([a, st, id || lastId, d.slice(0, 90)]);
   }
   return rows;
 }
@@ -2352,19 +2354,21 @@ function ovTaskName(id, desc) {
   if (line.length > 70) line = line.slice(0, 68).trim() + "…";
   return (id ? "#" + id + " " : "") + (line || "(chưa có miêu tả)");
 }
+const OV_NOBODY = "Chưa assign";
 function ovSummary(rows) {
   const people = new Map(); let done = 0, total = 0;
   for (const [a, st, id, d] of rows || []) {
     const k = ovKind(st); if (!k || /^assign/i.test(String(a).trim())) continue;
     total++; if (k === "done") done++;
-    for (const name of String(a).split(/[,;\n]+/).map(x => x.trim()).filter(Boolean)) {
+    const names = String(a).split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
+    for (const name of names.length ? names : [""]) {       // "" = chưa assign cho ai
       const key = name.toLowerCase();
       let p = people.get(key);
-      if (!p) people.set(key, p = { key, name, wip: 0, done: 0, left: 0, tasks: [] });
+      if (!p) people.set(key, p = { key, name: name || OV_NOBODY, none: !name, wip: 0, done: 0, left: 0, tasks: [] });
       p[k]++; p.tasks.push({ k, t: ovTaskName(id, d) });
     }
   }
-  const list = [...people.values()].sort((x, y) => x.name.localeCompare(y.name, "vi"));
+  const list = [...people.values()].sort((x, y) => (x.none - y.none) || x.name.localeCompare(y.name, "vi"));
   list.forEach(p => p.tasks.sort((x, y) => OV_ORDER[x.k] - OV_ORDER[y.k]));
   return { list, done, total };
 }
@@ -2439,7 +2443,7 @@ function renderOv() {
     else if (!s.list.length) h += `<div class="onote">Chưa có task nào được assign.</div>`;
     for (const p of s.list) {
       const pk = meta.id + "|" + p.key, open = OV.openP.has(pk);
-      h += `<div class="op${open ? " open" : ""}" data-ovp="${ovEsc(pk)}"><span class="av" style="background:${avColor(p.name)}">${ovEsc(p.name.charAt(0).toUpperCase())}</span><span class="pn" title="${ovEsc(p.name)}">${ovEsc(p.name)}</span>`
+      h += `<div class="op${open ? " open" : ""}" data-ovp="${ovEsc(pk)}"><span class="av" style="background:${p.none ? "#6b707a" : avColor(p.name)}">${p.none ? "?" : ovEsc(p.name.charAt(0).toUpperCase())}</span><span class="pn${p.none ? " none" : ""}" title="${ovEsc(p.none ? "Task có Status nhưng chưa assign cho ai" : p.name)}">${ovEsc(p.name)}</span>`
         + (p.wip ? `<span class="pill wip" title="Đang làm (WIP)">Đang ${p.wip}</span>` : "")
         + (p.done ? `<span class="pill done" title="Đã xong (Done)">Xong ${p.done}</span>` : "")
         + (p.left ? `<span class="pill left" title="Còn lại (To-do, N/A)">Còn ${p.left}</span>` : "")
