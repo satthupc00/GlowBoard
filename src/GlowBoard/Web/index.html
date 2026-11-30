@@ -1610,6 +1610,7 @@ function applySnapshot(snap) {
   if (!snap.metadata.fromCache) S.baseline = true;     // lần đồng bộ đầu tiên chỉ làm mốc, không báo
   S.serverItems = {}; synced = {};
   snap.forEach(d => {
+    if (d.id.charAt(0) === "_") return;          // tài liệu hệ thống (_buttons, _ov…) không phải đầu mục
     const x = d.data();
     const it = { id: d.id, html: sanitize(String(x.html || "")), enabled: !!x.enabled, order: x.order,
       by: x.by || "", at: x.at || 0,
@@ -2150,7 +2151,7 @@ async function importLegacy(t) {
   let base = 0;
   try {
     const cur = await FB.getDocs(FB.query(FB.collection(FB_DB, "teams", t.id, "items"), FB.orderBy("order")));
-    cur.forEach(d => { const o = d.data().order; if (typeof o === "number" && o >= base) base = o + 1; });
+    cur.forEach(d => { if (d.id.charAt(0) === "_") return; const o = d.data().order; if (typeof o === "number" && o >= base) base = o + 1; });
   } catch (_) {}
   const b = FB.writeBatch(FB_DB), now = Date.now();
   items.slice(0, 450).forEach((i, n) => {
@@ -2222,8 +2223,11 @@ function listenOverview() {
   }, () => {});
   OV.unsubMeta = FB.onSnapshot(ovItemRef("_ovMeta"), snap => {
     const d = snap.exists() ? snap.data() : {};
-    OV.meta = { order: Array.isArray(d.order) ? d.order : [], closed: Array.isArray(d.closed) ? d.closed : [] };
+    const prio = Array.isArray(d.prio) ? d.prio : Array.isArray(d.order) ? d.order : [];
+    OV.meta = { order: prio, closed: Array.isArray(d.closed) ? d.closed : [] };
     ovChanged();
+    // bản cũ lưu thứ tự vào trường "order" nên board tưởng là 1 đầu mục và ghi đè → ghi lại cho sạch
+    if (snap.exists() && ("order" in d || "html" in d)) ovWriteMeta(OV.meta);
   }, () => {});
 }
 // lắng nghe từng file trong danh sách (thêm / bỏ theo index)
@@ -2252,7 +2256,7 @@ function ovWriteMeta(m) {
   if (!S.teamId) return;
   const order = (m.order || []).map(String).slice(0, 500), closed = (m.closed || []).map(String).slice(0, 500);
   OV.meta = { order, closed }; ovChanged();
-  FB.setDoc(ovItemRef("_ovMeta"), { order, closed, by: S.admin ? "Admin" : (S.name || ""), at: FB.serverTimestamp() }).catch(err => toast(errText(err)));
+  FB.setDoc(ovItemRef("_ovMeta"), { prio: order, closed, by: S.admin ? "Admin" : (S.name || ""), at: FB.serverTimestamp() }).catch(err => toast(errText(err)));
 }
 // Refresh: ghi yêu cầu vào items/_ovReq; lần chạy kế tiếp (≤ 1 phút) script đọc lại toàn bộ file
 const OV_REQ_WAIT = 3 * 60 * 1000;
