@@ -2382,7 +2382,7 @@ function ovTaskName(id, desc) {
 function ovTaskUrl(fileId, tab, row) {
   const base = "https://docs.google.com/spreadsheets/d/" + encodeURIComponent(fileId) + "/edit";
   if (!row || tab.gid == null) return base;                        // script cũ: chỉ mở được file
-  const q = "gid=" + tab.gid + "&range=" + (tab.col || "A") + row;
+  const q = "gid=" + tab.gid + "&range=A" + row;                  // chọn ô cột A → sheet không bị cuộn sang phải, thấy luôn số thứ tự task
   return base + "?" + q + "#" + q;
 }
 const OV_NOBODY = "Chưa assign";
