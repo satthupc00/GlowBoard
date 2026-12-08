@@ -2378,9 +2378,12 @@ function ovTaskName(id, desc) {
   return (id ? "#" + id + " " : "") + (line || "(chưa có miêu tả)");
 }
 // link mở đúng tab + ô của task trong Google Sheet
+// (vị trí để cả trước và sau dấu # – link mới của Google Sheets đọc gid ở "?", còn "#" có thể bị mất khi Windows mở trình duyệt)
 function ovTaskUrl(fileId, tab, row) {
-  if (!row || tab.gid == null) return "";
-  return "https://docs.google.com/spreadsheets/d/" + encodeURIComponent(fileId) + "/edit#gid=" + tab.gid + "&range=" + (tab.col || "A") + row;
+  const base = "https://docs.google.com/spreadsheets/d/" + encodeURIComponent(fileId) + "/edit";
+  if (!row || tab.gid == null) return base;                        // script cũ: chỉ mở được file
+  const q = "gid=" + tab.gid + "&range=" + (tab.col || "A") + row;
+  return base + "?" + q + "#" + q;
 }
 const OV_NOBODY = "Chưa assign";
 function ovSummary(tab, fileId) {
@@ -2393,7 +2396,7 @@ function ovSummary(tab, fileId) {
       const key = name.toLowerCase();
       let p = people.get(key);
       if (!p) people.set(key, p = { key, name: name || OV_NOBODY, none: !name, wip: 0, done: 0, left: 0, tasks: [] });
-      p[k]++; p.tasks.push({ k, t: ovTaskName(id, d), tip: String(d || "").trim().slice(0, 700), url: ovTaskUrl(fileId, tab, row) });
+      p[k]++; p.tasks.push({ k, t: ovTaskName(id, d), tip: String(d || "").trim().slice(0, 700), url: ovTaskUrl(fileId, tab, row), exact: !!row && tab.gid != null });
     }
   }
   const list = [...people.values()].sort((x, y) => (x.none - y.none) || x.name.localeCompare(y.name, "vi"));
@@ -2476,7 +2479,7 @@ function renderOv() {
         + (p.done ? `<span class="pill done" title="Đã xong (Done)">Xong ${p.done}</span>` : "")
         + (p.left ? `<span class="pill left" title="Còn lại (To-do, N/A)">Còn ${p.left}</span>` : "")
         + `<span class="pill all" title="Tổng task (không tính Reject)">${p.wip + p.done + p.left}</span></div>`
-        + `<div class="otasks"><div>${p.tasks.map(t => `<div class="${t.k}${t.url ? " olk" : ""}"${t.url ? ` data-ovurl="${ovEsc(t.url)}"` : ""} title="${ovEsc((t.tip || t.t) + (t.url ? "\n\n(Bấm để mở trong Google Sheet)" : ""))}">${ovEsc(t.t)}</div>`).join("")}</div></div>`;
+        + `<div class="otasks"><div>${p.tasks.map(t => `<div class="${t.k}${t.url ? " olk" : ""}"${t.url ? ` data-ovurl="${ovEsc(t.url)}"` : ""} title="${ovEsc((t.tip || t.t) + (t.exact ? "\n\n(Bấm để mở đúng dòng này trong Google Sheet)" : "\n\n(Bấm để mở file. Muốn nhảy tới đúng dòng: bấm <> → Copy script mới → dán đè → chạy setup)"))}">${ovEsc(t.t)}</div>`).join("")}</div></div>`;
     }
     h += `</div></div></div>`;
   }
