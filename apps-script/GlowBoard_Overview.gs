@@ -73,12 +73,14 @@ function readAll(ss) {
   const tabs = [];
   ss.getSheets().forEach(function (sh) {
     if (sh.isSheetHidden() || tabs.length >= MAX_TABS) return;
-    tabs.push({ n: sh.getName(), rows: readRows(sh) });
+    const t = readRows(sh);
+    tabs.push({ n: sh.getName(), gid: sh.getSheetId(), col: t ? t.col : 'A', rows: t ? t.rows : null });
   });
   return { tabs: tabs };
 }
 
-// Mỗi dòng: [assignee, status, id, miêu tả]. Dòng tiêu đề = dòng đầu tiên có cả "Assign…" và "Status".
+// Mỗi dòng: [assignee, status, id, nguyên ô miêu tả, số dòng trong sheet] (GlowBoard tự rút gọn miêu tả để hiển thị).
+// Dòng tiêu đề = dòng đầu tiên có cả "Assign…" và "Status".
 function readRows(sh) {
   const v = sh.getDataRange().getDisplayValues();
   let h = -1, cA = -1, cS = -1, cD = -1, cI = -1;
@@ -101,16 +103,25 @@ function readRows(sh) {
     const id = cI >= 0 ? String(v[r][cI]).trim() : '';
     if (id) lastId = id;
     const a = String(v[r][cA]).trim(), st = String(v[r][cS]).trim();
-    const d = cD >= 0 ? (String(v[r][cD]).split('\n').map(function (x) { return x.trim(); }).filter(String)[0] || '') : '';
+    const d = cD >= 0 ? String(v[r][cD]).trim() : '';
     // Chưa assign cho ai: vẫn lấy nếu có Status và là task thật (có miêu tả; sheet không có cột miêu tả thì cần ID)
     if (!a && !(st && (cD >= 0 ? d : id))) continue;
-    rows.push([a, st, id || lastId, d.slice(0, 90)]);
+    rows.push([a, st, id || lastId, d.slice(0, 700), r + 1]);
   }
-  return rows;
+  return { col: colLetter(cD >= 0 ? cD : cA), rows: rows };
 }
 
-// Firestore giới hạn 1MB / tài liệu → bớt tab cuối nếu quá lớn
+function colLetter(c) {
+  let s = '';
+  for (c++; c > 0; c = Math.floor((c - 1) / 26)) s = String.fromCharCode(65 + (c - 1) % 26) + s;
+  return s;
+}
+
+// Firestore giới hạn 1MB / tài liệu → rút ngắn miêu tả, rồi bớt tab cuối nếu vẫn quá lớn
 function fitSize(data) {
+  if (JSON.stringify(data).length > 900000 && data.tabs) data.tabs.forEach(function (t) {
+    (t.rows || []).forEach(function (r) { r[3] = r[3].slice(0, 200); });
+  });
   while (JSON.stringify(data).length > 900000 && data.tabs && data.tabs.length > 1) data.tabs.pop();
   return data;
 }

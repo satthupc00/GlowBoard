@@ -415,6 +415,9 @@
   .op.open+.otasks{grid-template-rows:1fr}
   .otasks>div{overflow:hidden;min-height:0;padding-left:60px;font-size:12px;line-height:19px}
   .otasks>div>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:6px}
+  .otasks .olk{cursor:pointer;border-radius:4px}
+  .otasks .olk:hover{background:var(--hover);text-decoration:underline;text-decoration-color:rgba(255,255,255,.35)}
+  .otasks .done.olk:hover{text-decoration:line-through underline}
   .otasks>div>div:last-child{margin-bottom:4px}
   .otasks .wip::before{content:"●";color:var(--warn);font-size:9px;display:inline-block;width:13px}
   .otasks .left{color:#ff8a8c}
@@ -611,12 +614,14 @@ function readAll(ss) {
   const tabs = [];
   ss.getSheets().forEach(function (sh) {
     if (sh.isSheetHidden() || tabs.length >= MAX_TABS) return;
-    tabs.push({ n: sh.getName(), rows: readRows(sh) });
+    const t = readRows(sh);
+    tabs.push({ n: sh.getName(), gid: sh.getSheetId(), col: t ? t.col : 'A', rows: t ? t.rows : null });
   });
   return { tabs: tabs };
 }
 
-// Mỗi dòng: [assignee, status, id, miêu tả]. Dòng tiêu đề = dòng đầu tiên có cả "Assign…" và "Status".
+// Mỗi dòng: [assignee, status, id, nguyên ô miêu tả, số dòng trong sheet] (GlowBoard tự rút gọn miêu tả để hiển thị).
+// Dòng tiêu đề = dòng đầu tiên có cả "Assign…" và "Status".
 function readRows(sh) {
   const v = sh.getDataRange().getDisplayValues();
   let h = -1, cA = -1, cS = -1, cD = -1, cI = -1;
@@ -639,16 +644,25 @@ function readRows(sh) {
     const id = cI >= 0 ? String(v[r][cI]).trim() : '';
     if (id) lastId = id;
     const a = String(v[r][cA]).trim(), st = String(v[r][cS]).trim();
-    const d = cD >= 0 ? (String(v[r][cD]).split('\n').map(function (x) { return x.trim(); }).filter(String)[0] || '') : '';
+    const d = cD >= 0 ? String(v[r][cD]).trim() : '';
     // Chưa assign cho ai: vẫn lấy nếu có Status và là task thật (có miêu tả; sheet không có cột miêu tả thì cần ID)
     if (!a && !(st && (cD >= 0 ? d : id))) continue;
-    rows.push([a, st, id || lastId, d.slice(0, 90)]);
+    rows.push([a, st, id || lastId, d.slice(0, 700), r + 1]);
   }
-  return rows;
+  return { col: colLetter(cD >= 0 ? cD : cA), rows: rows };
 }
 
-// Firestore giới hạn 1MB / tài liệu → bớt tab cuối nếu quá lớn
+function colLetter(c) {
+  let s = '';
+  for (c++; c > 0; c = Math.floor((c - 1) / 26)) s = String.fromCharCode(65 + (c - 1) % 26) + s;
+  return s;
+}
+
+// Firestore giới hạn 1MB / tài liệu → rút ngắn miêu tả, rồi bớt tab cuối nếu vẫn quá lớn
 function fitSize(data) {
+  if (JSON.stringify(data).length > 900000 && data.tabs) data.tabs.forEach(function (t) {
+    (t.rows || []).forEach(function (r) { r[3] = r[3].slice(0, 200); });
+  });
   while (JSON.stringify(data).length > 900000 && data.tabs && data.tabs.length > 1) data.tabs.pop();
   return data;
 }
@@ -2348,16 +2362,30 @@ function ovKind(s) {
   if (s === "reject" || s === "rejected") return null;      // Reject: bỏ qua, không đếm
   return "left";                                          // To-do, N/A… = còn lại (đã assign)
 }
+// Tên task từ ô miêu tả: bỏ các dòng nhãn ("Vấn đề:", "Giải pháp:"…), lấy câu nội dung đầu tiên
+const OV_LABEL = /^(vấn đề|vấn đề hiện tại|hiện tại|mô tả|miêu tả|nội dung|yêu cầu|problem|issue|description)\s*[:：]\s*/i;
 function ovTaskName(id, desc) {
-  let line = String(desc || "").split(/\n/).map(x => x.trim()).find(Boolean) || "";
+  let line = "", label = "";
+  for (let x of String(desc || "").split(/\n/)) {
+    x = x.trim().replace(OV_LABEL, "").replace(/^[-•*+]\s*/, "").trim();
+    if (!x) continue;
+    if (/[:：]$/.test(x) && x.length <= 30) { label = label || x; continue; }   // dòng chỉ là nhãn
+    line = x; break;
+  }
+  line = line || label;                                   // cả ô chỉ có 1 dòng ngắn → dùng luôn dòng đó
   line = line.replace(/[:：]\s*$/, "");
-  if (line.length > 70) line = line.slice(0, 68).trim() + "…";
+  if (line.length > 140) line = line.slice(0, 138).trim() + "…";
   return (id ? "#" + id + " " : "") + (line || "(chưa có miêu tả)");
 }
+// link mở đúng tab + ô của task trong Google Sheet
+function ovTaskUrl(fileId, tab, row) {
+  if (!row || tab.gid == null) return "";
+  return "https://docs.google.com/spreadsheets/d/" + encodeURIComponent(fileId) + "/edit#gid=" + tab.gid + "&range=" + (tab.col || "A") + row;
+}
 const OV_NOBODY = "Chưa assign";
-function ovSummary(rows) {
+function ovSummary(tab, fileId) {
   const people = new Map(); let done = 0, total = 0;
-  for (const [a, st, id, d] of rows || []) {
+  for (const [a, st, id, d, row] of (tab && tab.rows) || []) {
     const k = ovKind(st); if (!k || /^assign/i.test(String(a).trim())) continue;
     total++; if (k === "done") done++;
     const names = String(a).split(/[,;\n]+/).map(x => x.trim()).filter(Boolean);
@@ -2365,7 +2393,7 @@ function ovSummary(rows) {
       const key = name.toLowerCase();
       let p = people.get(key);
       if (!p) people.set(key, p = { key, name: name || OV_NOBODY, none: !name, wip: 0, done: 0, left: 0, tasks: [] });
-      p[k]++; p.tasks.push({ k, t: ovTaskName(id, d) });
+      p[k]++; p.tasks.push({ k, t: ovTaskName(id, d), tip: String(d || "").trim().slice(0, 700), url: ovTaskUrl(fileId, tab, row) });
     }
   }
   const list = [...people.values()].sort((x, y) => (x.none - y.none) || x.name.localeCompare(y.name, "vi"));
@@ -2433,7 +2461,7 @@ function renderOv() {
     const head = (extra) => `<div class="ofh" data-ovf="${fid}" title="Bấm: thu gọn / mở rộng · Giữ & kéo: đổi thứ tự ưu tiên">${ARR_SVG}<span class="osheet" data-ovopen="${fid}" title="Mở file sheet">${SHEET_SVG}</span><span class="nm">${ovEsc(meta.name)}</span>${stBtn}${extra || ""}</div>`;
     if (!fd) { h += `<div class="of" data-fid="${fid}">${head()}<div class="onote">Đang tải…</div></div>`; continue; }
     if (fd.error) { h += `<div class="of" data-fid="${fid}">${head()}<div class="onote bad">Không đọc được: ${ovEsc(fd.error)}</div></div>`; continue; }
-    const tab = ovCurTab(fd), s = ovSummary(tab && tab.rows), pct = s.total ? Math.round(s.done / s.total * 100) : 0;
+    const tab = ovCurTab(fd), s = ovSummary(tab, meta.id), pct = s.total ? Math.round(s.done / s.total * 100) : 0;
     h += `<div class="of${fold.has(meta.id) ? " fold" : ""}" data-fid="${fid}">
       ${head(`<button class="otab" data-ovtab="${fid}" title="Chọn tab"><span>${ovEsc(tab ? tab.n : "—")}</span>${CHEV_SVG}</button><span class="tot">${s.done}/${s.total} xong</span>`)}
       <div class="oprog"><i style="width:${pct}%"></i></div>
@@ -2448,7 +2476,7 @@ function renderOv() {
         + (p.done ? `<span class="pill done" title="Đã xong (Done)">Xong ${p.done}</span>` : "")
         + (p.left ? `<span class="pill left" title="Còn lại (To-do, N/A)">Còn ${p.left}</span>` : "")
         + `<span class="pill all" title="Tổng task (không tính Reject)">${p.wip + p.done + p.left}</span></div>`
-        + `<div class="otasks"><div>${p.tasks.map(t => `<div class="${t.k}" title="${ovEsc(t.t)}">${ovEsc(t.t)}</div>`).join("")}</div></div>`;
+        + `<div class="otasks"><div>${p.tasks.map(t => `<div class="${t.k}${t.url ? " olk" : ""}"${t.url ? ` data-ovurl="${ovEsc(t.url)}"` : ""} title="${ovEsc((t.tip || t.t) + (t.url ? "\n\n(Bấm để mở trong Google Sheet)" : ""))}">${ovEsc(t.t)}</div>`).join("")}</div></div>`;
     }
     h += `</div></div></div>`;
   }
@@ -2494,6 +2522,8 @@ ovBody.addEventListener("click", e => {
     }
     return;
   }
+  const tu = t.closest("[data-ovurl]");
+  if (tu) { send("openLink", { url: tu.dataset.ovurl }); return; }
   const lk = t.closest("[data-ovlink]");
   if (lk) { send("openLink", { url: lk.dataset.ovlink }); return; }
   const op = t.closest("[data-ovopen]");

@@ -54,7 +54,7 @@ Nút **▦ Overview** ở thanh dưới cùng (cạnh ⚙) mở **cửa sổ Ove
 
 - Mỗi file sheet = 1 mục lớn: tên file, ô chọn **tab** (mặc định tab ngoài cùng bên trái), số task đã xong / tổng và thanh tiến độ.
 - Dưới mỗi file là từng người (cột **Assignee**): **Đang** = WIP · **Xong** = Done · **Còn** = To-do, N/A, ô trống · số xám = tổng task. **Reject** không được đếm.
-- Bấm vào tên người để xem danh sách task (lấy dòng đầu ở cột **Miêu tả**): ● đang làm · ○ còn lại · ✓ đã xong.
+- Bấm vào tên người để xem danh sách task: ● đang làm · ○ còn lại · ✓ đã xong. Tên task = câu nội dung đầu tiên ở cột **Miêu tả** (tự bỏ các dòng nhãn như "Vấn đề:", "Giải pháp:"); rê chuột để xem cả ô miêu tả; **bấm vào task để mở Google Sheet đúng tab, đúng dòng**.
 - Bấm icon sheet xanh để mở file · bấm tên file để thu gọn. Dữ liệu tự cập nhật khoảng 1–2 phút sau khi sheet được sửa.
 - **Refresh**: bắt script đọc lại toàn bộ file ở lần chạy kế tiếp (tối đa ~1 phút), không đợi Drive báo file đã sửa.
 - **Giữ & kéo** tên file để đổi thứ tự ưu tiên các dự án (các file khác tự trượt chỗ). Chung cho cả team.
