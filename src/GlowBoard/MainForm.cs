@@ -38,6 +38,7 @@ namespace GlowBoard
 
         private bool _peek;            // tạm thời cho board nổi lên trên các cửa sổ khác
         private bool _onTop;           // tuỳ chọn: luôn nằm trên mọi cửa sổ
+        private readonly bool _widget; // tuỳ chọn: nằm dưới mọi cửa sổ như widget desktop (mặc định: cửa sổ bình thường)
         private ToolStripMenuItem _onTopItem;
         private ToolStripMenuItem _notifyItem;
         private bool _quitting;
@@ -54,11 +55,12 @@ namespace GlowBoard
             _justUpdated = justUpdated;
             _settings = Settings.Load(Path.Combine(DataDir, "settings.ini"));
             _onTop = _settings.GetBool("OnTop");
+            _widget = _settings.GetBool("Widget");
 
             Text = AppTitle;
             Icon = LoadAppIcon(new Size(Scale(32), Scale(32)));
             FormBorderStyle = FormBorderStyle.None;
-            ShowInTaskbar = false;
+            ShowInTaskbar = !_widget;   // cửa sổ bình thường: có trên taskbar + Alt+Tab
             StartPosition = FormStartPosition.Manual;
             BackColor = Color.FromArgb(0x2e, 0x30, 0x35);   // màu viền (vùng kéo giãn)
             Padding = new Padding(Scale(5));
@@ -151,6 +153,7 @@ namespace GlowBoard
             m.Items.Add(_notifyItem);
             _onTopItem = new ToolStripMenuItem("Luôn nằm trên cùng", null, (s, e) => SetOnTop(!_onTop)) { Checked = _onTop };
             m.Items.Add(_onTopItem);
+            m.Items.Add(new ToolStripMenuItem("Chế độ widget (luôn nằm dưới các cửa sổ khác)", null, async (s, e) => await SwitchModeAsync()) { Checked = _widget });
             _autoStartItem = new ToolStripMenuItem("Khởi động cùng Windows", null, (s, e) => ToggleAutoStart()) { Checked = IsAutoStart() };
             m.Items.Add(_autoStartItem);
             m.Items.Add("Đưa board về vị trí mặc định", null, (s, e) => { Bounds = DefaultBounds(); SaveBounds(); ShowBoard(); });
@@ -186,11 +189,12 @@ namespace GlowBoard
             _autoStartItem.Checked = IsAutoStart();
         }
 
-        /// <summary>Hiện board và cho nó nổi lên trên tạm thời, tới khi bạn click ra chỗ khác.</summary>
+        /// <summary>Hiện board và đưa lên trên (chế độ widget: chỉ tạm thời, tới khi bạn click ra chỗ khác).</summary>
         private void ShowBoard()
         {
-            _peek = true;
+            _peek = _widget;
             if (!Visible) Show();
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
             NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_TOP, 0, 0, 0, 0, NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE);
             Activate();
             _web.Focus();
@@ -214,13 +218,25 @@ namespace GlowBoard
             _settings.Set("OnTop", on ? 1 : 0); _settings.Save();
             if (_onTopItem != null) _onTopItem.Checked = on;
             TopMost = on;
-            if (!on) SendToBottom();
+            if (!on && _widget) SendToBottom();
             Post(new { type = "onTop", on });
+        }
+
+        /// <summary>Đổi giữa cửa sổ bình thường và widget: lưu lựa chọn rồi tự mở lại app.</summary>
+        private async Task SwitchModeAsync()
+        {
+            _settings.Set("Widget", _widget ? 0 : 1);
+            _settings.Save();
+            SaveBounds();
+            try { await SaveBoardNowAsync(); } catch { }
+            Process.Start(new ProcessStartInfo(Application.ExecutablePath, "--wait " + Process.GetCurrentProcess().Id) { UseShellExecute = false });
+            _quitting = true;
+            Close();
         }
 
         private void SendToBottom()
         {
-            if (_onTop) return;
+            if (_onTop || !_widget) return;
             NativeMethods.SetWindowPos(Handle, NativeMethods.HWND_BOTTOM, 0, 0, 0, 0,
                 NativeMethods.SWP_NOMOVE | NativeMethods.SWP_NOSIZE | NativeMethods.SWP_NOACTIVATE);
         }
@@ -231,8 +247,12 @@ namespace GlowBoard
             get
             {
                 var cp = base.CreateParams;
-                cp.ExStyle |= NativeMethods.WS_EX_TOOLWINDOW;   // không hiện trên taskbar / Alt+Tab
-                cp.ExStyle &= ~NativeMethods.WS_EX_APPWINDOW;
+                if (_widget)
+                {
+                    cp.ExStyle |= NativeMethods.WS_EX_TOOLWINDOW;   // không hiện trên taskbar / Alt+Tab
+                    cp.ExStyle &= ~NativeMethods.WS_EX_APPWINDOW;
+                }
+                else cp.Style |= NativeMethods.WS_MINIMIZEBOX | NativeMethods.WS_SYSMENU;   // thu nhỏ / mở lại bằng nút trên taskbar
                 return cp;
             }
         }
@@ -241,7 +261,7 @@ namespace GlowBoard
         {
             base.OnHandleCreated(e);
             // Gắn board vào desktop (Progman) để nó không bị ẩn khi bấm Win+D
-            var desktop = NativeMethods.FindWindow("Progman", null);
+            var desktop = _widget ? NativeMethods.FindWindow("Progman", null) : IntPtr.Zero;
             if (desktop != IntPtr.Zero) NativeMethods.SetWindowLongPtr(Handle, NativeMethods.GWLP_HWNDPARENT, desktop);
             // Bo góc trên Windows 11
             try { int round = 2; NativeMethods.DwmSetWindowAttribute(Handle, 33, ref round, sizeof(int)); } catch { }
@@ -251,6 +271,7 @@ namespace GlowBoard
         {
             base.OnShown(e);
             if (_onTop) TopMost = true; else SendToBottom();
+            if (!_widget) Activate();
         }
 
         protected override void OnDeactivate(EventArgs e)
@@ -322,7 +343,7 @@ namespace GlowBoard
                 ShowBoard();
                 return;
             }
-            if (m.Msg == NativeMethods.WM_WINDOWPOSCHANGING && !_peek && !_onTop)
+            if (m.Msg == NativeMethods.WM_WINDOWPOSCHANGING && _widget && !_peek && !_onTop)
             {
                 // Luôn giữ board nằm dưới các cửa sổ khác
                 var wp = (NativeMethods.WINDOWPOS)Marshal.PtrToStructure(m.LParam, typeof(NativeMethods.WINDOWPOS));
@@ -475,11 +496,15 @@ namespace GlowBoard
             {
                 case "ready":
                     Post(new { type = "onTop", on = _onTop });
+                    Post(new { type = "winMode", widget = _widget });
                     PostUpd(_updater.StagedVersion != null ? "new" : "idle", _updater.StagedVersion?.ToString());
                     if (_justUpdated) Post(new { type = "toast", message = "Đã cập nhật GlowBoard lên v" + Updater.CurrentVersion });
                     break;
                 case "getLegacy": Post(new { type = "legacy", text = ReadLegacyBoard() }); break;
-                case "hide": HideBoard(); break;
+                case "hide":
+                    if (_widget) HideBoard();
+                    else { Post(new { type = "flush" }); WindowState = FormWindowState.Minimized; }   // cửa sổ bình thường: thu xuống taskbar
+                    break;
                 case "notify":
                     // Thông báo Windows khi người khác thay đổi board (đã gom 2 phút ở phía giao diện)
                     if (NotifyOn)

@@ -1416,6 +1416,7 @@ document.addEventListener("dragover", e => e.preventDefault());
 function onHost(msg) {
   if (msg.type === "ovState" || msg.type === "ovData" || msg.type === "ovMeta" || msg.type === "ovRefresh") { ovHostMsg(msg); return; }
   if (msg.type === "upd") { setUpd(msg); return; }
+  if (msg.type === "winMode") { $("#bHide").title = msg.widget ? "Thu xuống khay hệ thống" : "Thu nhỏ xuống taskbar"; return; }
   switch (msg.type) {
     case "flush": if (saveTimer) flush(); break;
     case "admin": showLoginOrAdmin(); break;

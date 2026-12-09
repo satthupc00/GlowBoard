@@ -1,6 +1,6 @@
 # Mondiro GlowBoard
 
-Board ghi chú dạng widget nằm trên desktop Windows, chạy ở khay hệ thống (system tray).
+Board ghi chú cho team trên Windows: cửa sổ gọn, có trên taskbar, chạy kèm khay hệ thống (system tray).
 
 ![preview](release/GlowBoard_Preview.png)
 
@@ -46,7 +46,8 @@ Board ghi chú dạng widget nằm trên desktop Windows, chạy ở khay hệ t
 | Di chuyển / mở rộng board | Kéo thanh dưới cùng (chỗ trống) · kéo các cạnh viền |
 | Kiểm tra cập nhật | Nút ⟳ cạnh ⚙ ở thanh dưới cùng (xanh = đã là bản mới nhất, nhấp nháy xanh = có bản mới, bấm để cài) |
 | Luôn nằm trên cùng | Nút ghim 📌 ở thanh dưới cùng, hoặc khay hệ thống → **Luôn nằm trên cùng** |
-| Hiện board lên trên | Click icon ở khay hệ thống (board tự lùi xuống dưới khi bạn click ra chỗ khác) |
+| Cửa sổ | Như app bình thường: click vào board là nổi lên trên, có trên taskbar & Alt+Tab; nút **–** thu nhỏ xuống taskbar. Click icon ở khay hệ thống cũng mở lại board |
+| Chế độ widget | Khay hệ thống → **Chế độ widget**: board luôn nằm dưới các cửa sổ khác như widget desktop (app tự mở lại để đổi chế độ) |
 
 ## Overview – tổng quan task từ Google Sheet
 
@@ -88,7 +89,7 @@ Kết quả nằm ở `src/GlowBoard/bin/Release/net48/`. App chạy trên .NET 
 - `Web/index.html`: toàn bộ giao diện board (HTML/CSS/JS), được nhúng vào exe
 - `Web/fb.js`: thư viện Firebase đã gói sẵn (tạo lại: `cd src/GlowBoard/WebSrc && npm install && npm run build`)
 - `firestore.rules`: luật bảo mật Firestore
-- `MainForm.cs`: cửa sổ widget, khay hệ thống, lưu/mở file
+- `MainForm.cs`: cửa sổ board (thường / widget), khay hệ thống, lưu/mở file
 - `Assets/`: icon app
 
 Created by Mondiro
