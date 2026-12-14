@@ -463,7 +463,7 @@
   .ovdragging,.ovdragging *{cursor:grabbing !important}
   .ofh{touch-action:none}
   .ovfoot{display:none}
-  .ovmode #app>*:not(.canvas):not(.ovmenu),.ovmode .canvas>*:not(#ovp){display:none !important}
+  .ovmode #app>*:not(.canvas):not(.ovmenu):not(.offpop),.ovmode .canvas>*:not(#ovp){display:none !important}
   .ovmode #ovp{transition:none}
   .ovmode .ovb{padding:10px 14px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:2px 28px;align-content:start}
   .ovmode .ovb>.obar,.ovmode .ovb>.oempty,.ovmode .ovb>.ovset{grid-column:1/-1}
@@ -471,6 +471,98 @@
   .ovmode .ovh{padding-left:14px}
   .ovmode .ovfoot{display:flex;justify-content:flex-end;padding:6px 14px;background:var(--chrome);border-top:1px solid var(--line);flex:none}
   @media (prefers-reduced-motion: reduce){.ovp,.ofold,.otasks,.oprog i,.ofh .arr{transition:none}.ovbtn.spin svg{animation:none}}
+
+  /* ---------- Admin: bảng ngày off / đi trễ / về sớm (chỉ Admin) ---------- */
+  .ovrow{flex:1;min-height:0;display:flex}
+  .ovcol{flex:1;min-width:0;display:flex;flex-direction:column}
+  .ovmode .ovfoot{justify-content:space-between;align-items:center}
+  .admbtn{height:22px;padding:0 9px;border-radius:5px;border:1px solid var(--line);background:var(--panel);color:#c4c7cd;font-weight:700;font-size:11px;display:inline-flex;align-items:center;gap:5px}
+  .admbtn svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .admbtn:hover{border-color:var(--red);color:#fff}
+  .admbtn.on{border-color:var(--red);background:rgba(229,56,59,.14);color:#fff}
+  .offp{flex:none;max-width:calc(100% - 340px);display:flex;flex-direction:column;border-right:1px solid var(--line);background:#26282d;min-width:0}
+  .offp[hidden]{display:none !important}
+  .oph{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--chrome);border-bottom:1px solid var(--line);flex:none;flex-wrap:wrap}
+  .oph b{font-size:14px;margin-right:4px}
+  .oph .mon{font-weight:700;font-size:13px;min-width:100px;text-align:center}
+  .oph .sp{flex:1}
+  .omb{width:24px;height:24px;border-radius:6px;background:var(--panel);border:1px solid var(--line);display:grid;place-items:center;color:#c4c7cd}
+  .omb:hover{border-color:var(--red);color:#fff}
+  .omb svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .oleg{display:flex;gap:10px;font-size:11px;color:#c4c7cd;align-items:center;margin-left:6px}
+  .oleg span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+  .osw{width:14px;height:14px;border-radius:4px;display:inline-grid;place-items:center;font-size:8.5px;font-weight:800;color:#fff;font-style:normal}
+  .opb{flex:1;min-height:0;overflow:auto;padding:8px 10px 14px}
+  .opb::-webkit-scrollbar{width:9px;height:9px}
+  .opb::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:9px;border:2px solid #26282d}
+  .omx{border-collapse:separate;border-spacing:2px;font-size:11px}
+  .omx th,.omx td{width:24px;min-width:24px;height:24px;text-align:center;border-radius:4px;padding:0;position:relative}
+  .omx th{color:var(--mute);font-weight:600;font-size:10px;line-height:1.05}
+  .omx th small{display:block;font-size:8.5px;font-weight:400}
+  .omx th.we{color:#555a63}
+  .omx th.td{color:#fff}
+  .omx td.c{background:#373a42;cursor:pointer;transition:box-shadow .12s,background-color .12s}
+  .omx td.c:hover{background:#41454e}
+  .omx td.c:hover{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+  .omx td.we{background:transparent;box-shadow:inset 0 0 0 1px #2f3238}
+  .omx td.td{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.28)}
+  .omx td.f{background:var(--red);color:#fff;font-weight:700}
+  .omx td.h{background:linear-gradient(135deg,var(--red) 50%,#373a42 50%)}
+  .omx td.sel{box-shadow:0 0 0 2px var(--red) !important}
+  .omx td.hasn::after{content:"";position:absolute;right:2px;top:2px;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.7}
+  .omx .bd{position:absolute;font-size:8px;font-weight:800;line-height:10px;width:11px;height:11px;border-radius:3px;color:#fff;display:grid;place-items:center}
+  .omx .bd.t{background:#5B8CFF;left:2px;top:2px}
+  .omx .bd.s{background:#F2B84B;right:2px;bottom:2px;color:#1d1f23}
+  .omx td.nm{width:auto;min-width:96px;max-width:130px;text-align:left;padding:0 8px 0 4px;color:#ddd;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:sticky;left:0;background:#26282d;z-index:1}
+  .omx td.nm i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+  .omx th.tc,.omx td.tc{width:42px;min-width:42px;font-weight:700;font-size:12px}
+  .omx td.tc.o,.omx th.tc.o{color:#ff8a8c}
+  .omx td.tc.l,.omx th.tc.l{color:#8fb0ff}
+  .omx td.tc.e,.omx th.tc.e{color:#F2B84B}
+  .omx td.tc.av{color:var(--mute);font-weight:400;font-size:11px;width:56px;min-width:56px}
+  .omx th.sep,.omx td.sep{width:6px;min-width:6px}
+  .omx tr.cnt td{color:var(--mute);font-size:10px;height:18px}
+  .omx tr.cnt td.nm{font-size:10.5px;color:var(--mute)}
+  .offempty{padding:24px 14px;color:var(--mute);font-size:12.5px;line-height:1.6}
+  .offpop{position:fixed;z-index:46;width:250px;background:#30333a;border:1px solid #4a4e57;border-radius:8px;box-shadow:0 14px 34px rgba(0,0,0,.55);padding:9px;font-size:12px;display:none}
+  .offpop.show{display:block;animation:popIn .16s ease-out}
+  .offpop h4{margin:0 0 8px;font-size:12.5px;display:flex;justify-content:space-between;gap:8px}
+  .offpop h4 button{color:var(--mute);font-size:14px;line-height:1}
+  .offpop .lbl{font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;margin:6px 0 4px}
+  .offpop .seg{display:flex;border:1px solid #4a4e57;border-radius:6px;overflow:hidden}
+  .offpop .seg button{flex:1;padding:4px 0;font-size:11.5px;color:#c4c7cd;border-right:1px solid #4a4e57}
+  .offpop .seg button:last-child{border-right:0}
+  .offpop .seg button:hover{background:#3a3e46}
+  .offpop .seg button.on{background:var(--red);color:#fff;font-weight:700}
+  .offpop .ck{display:flex;align-items:center;gap:8px;padding:5px 6px;border:1px solid #4a4e57;border-radius:6px;margin-bottom:5px;width:100%;color:var(--text);font-size:12px}
+  .offpop .ck:hover{border-color:#6a6f79}
+  .offpop .ck .bx{width:16px;height:16px;border-radius:4px;border:1.5px solid #6a6f79;display:grid;place-items:center}
+  .offpop .ck.on .bx{background:var(--red);border-color:var(--red)}
+  .offpop .ck.on .bx::after{content:"";width:8px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+  .offpop textarea{width:100%;min-height:48px;resize:vertical;background:#26292f;border:1px solid #4a4e57;border-radius:6px;color:#fff;font:12px/1.4 inherit;padding:6px;outline:none;-webkit-user-select:text;user-select:text}
+  .offpop textarea:focus{border-color:var(--red)}
+  .admveil{position:absolute;inset:0;z-index:30;background:rgba(10,11,13,.55);display:none;align-items:center;justify-content:center}
+  .admveil.show{display:flex}
+  .admcard{width:340px;max-width:90%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;box-shadow:0 18px 40px rgba(0,0,0,.5);animation:popIn .2s ease-out}
+  .admcard h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:6px}
+  .admcard p{margin:0 0 12px;color:#c4c7cd;font-size:12.5px}
+  .admcard .pw{display:flex;align-items:center;gap:6px;height:44px;background:#1f2126;border-radius:12px;padding:0 6px 0 12px;box-shadow:0 0 0 1px var(--line);margin-bottom:8px}
+  .admcard .pw:focus-within{box-shadow:0 0 0 2px var(--red)}
+  .admcard .pw input{flex:1;border:0;outline:0;background:none;color:var(--text);font-size:14px;min-width:0;-webkit-user-select:text;user-select:text}
+  .admcard .pw button{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:var(--mute)}
+  .admcard .pw button svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .admcard .err{min-height:16px;margin:0 0 8px}
+  .admcard .bt{display:flex;justify-content:flex-end;gap:8px}
+  .admcard .bt button{height:30px;padding:0 14px;border-radius:6px;background:var(--hover);border:1px solid var(--line);font-size:12.5px}
+  .admcard .bt button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+  .admcard.shake{animation:admShake .35s}
+  @keyframes admShake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+  .pplrow{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+  .pplrow input{flex:1;height:28px;background:#1f2126;border:1px solid var(--line);border-radius:6px;color:#fff;padding:0 8px;font-size:12.5px;outline:none;-webkit-user-select:text;user-select:text}
+  .pplrow input:focus{border-color:var(--red)}
+  .pplrow button{width:28px;height:28px;border-radius:6px;color:var(--mute);font-size:15px}
+  .pplrow button:hover{background:var(--red);color:#fff}
+  .ppllist{max-height:46vh;overflow:auto;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -529,17 +621,36 @@
     </section>
     <!-- Overview: tổng quan task từ Google Sheet -->
     <section class="ovp" id="ovp" aria-label="Overview">
-      <div class="ovh">
+      <div class="ovrow">
+        <section class="offp" id="offp" hidden aria-label="Ngày off">
+          <div class="oph"><b>Ngày off</b>
+            <button class="omb" id="offPrev" title="Tháng trước"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <span class="mon" id="offMon"></span>
+            <button class="omb" id="offNext" title="Tháng sau"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+            <button class="omb" id="offToday" title="Về tháng này"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
+            <div class="oleg"><span><i class="osw" style="background:var(--red)">1</i>Off 1 ngày</span><span><i class="osw" style="background:linear-gradient(135deg,var(--red) 50%,#4a4e57 50%)"></i>Off ½</span><span><i class="osw" style="background:#5B8CFF">T</i>Đi trễ</span><span><i class="osw" style="background:#F2B84B;color:#1d1f23">S</i>Về sớm</span></div>
+            <span class="sp"></span>
+            <button class="omb" id="offPeople" title="Danh sách người"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 6 5"/></svg></button>
+            <button class="omb" id="offClose" title="Đóng bảng ngày off"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          </div>
+          <div class="opb" id="offBody"></div>
+        </section>
+        <div class="ovcol">
+        <div class="ovh">
         <button class="ib icon" id="ovBack" title="Đóng Overview (Esc)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
         <div class="ovt"><b>Overview</b><div class="sub" id="ovSub"></div></div>
         <button class="ovbtn" id="ovRef" title="Đọc lại tất cả file sheet ngay (script chạy mỗi phút)" hidden><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Refresh</button>
         <button class="ib icon" id="ovSet" title="Kết nối Google Sheet (cài script / đổi folder)"><svg viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></button>
       </div>
-      <div class="ovb" id="ovBody"></div>
-      <div class="ovfoot"><span class="credit">Created by Mondiro</span></div>
+        <div class="ovb" id="ovBody"></div>
+        </div>
+      </div>
+      <div class="ovfoot"><button class="admbtn" id="admBtn"></button><span class="credit">Created by Mondiro</span></div>
+      <div class="admveil" id="admVeil"></div>
     </section>
   </main>
   <div class="ovmenu" id="ovMenu"></div>
+  <div class="offpop" id="offPop"></div>
   <script type="text/plain" id="gsCode">/**
  * GlowBoard Overview – Created by Mondiro
  * Chạy ngầm bằng tài khoản Google của bạn: mỗi phút xem file Google Sheet nào trong folder vừa sửa,
@@ -2347,6 +2458,7 @@ function ovHostMsg(msg) {
     S.teamId = d.teamId || null; S.teamCode = d.teamCode || ""; S.teamName = d.teamName || "";
     OV.index = d.index || null; OV.files = d.files || {}; OV.meta = d.meta || { order: [], closed: [] };
     renderOv();
+    admTeamChanged();
   }
   if (msg.type === "ovMeta" && !OV_MODE) ovWriteMeta(msg);       // cửa sổ rời nhờ board ghi
   if (msg.type === "ovRefresh" && !OV_MODE) ovWriteReq();
@@ -2681,6 +2793,291 @@ function ovEndDrag(d) {
 }
 ovBody.addEventListener("scroll", closeOvMenu);
 setInterval(() => { if (OV.open && OV.index && !OV.setup) renderOv(); }, 60000);
+
+/* ================= Admin: bảng ngày off / đi trễ / về sớm =================
+   Chỉ Admin xem được: đăng nhập bằng tài khoản Admin trên 1 kết nối Firebase riêng của cửa sổ này,
+   chỉ giữ trong bộ nhớ (đóng cửa sổ là khoá lại). Luật Firebase chỉ cho Admin đọc / ghi teams/{team}/private.
+     private/offPeople    = { people: [{ id, name }] }
+     private/off-YYYY-MM  = { cells: { "<id>_<ngày>": { o: 0 | 0.5 | 1, t: đi trễ, s: về sớm, n: ghi chú } } } */
+const ADM = { app: null, auth: null, db: null, user: null, open: false, team: null, people: null, months: {}, loaded: false,
+  ym: null, unsub: null, widened: false, pop: null };
+const offp = $("#offp"), offBody = $("#offBody"), admVeil = $("#admVeil"), offPop = $("#offPop");
+const ADM_DOW = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+const LOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+const UNLOCK_SVG = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>';
+
+function admYm(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+function admYmShift(ym, n) { const [y, m] = ym.split("-").map(Number); return admYm(new Date(y, m - 1 + n, 1)); }
+function admMonthsBetween(a, b) { const [y1, m1] = a.split("-").map(Number), [y2, m2] = b.split("-").map(Number); return (y2 - y1) * 12 + (m2 - m1); }
+function admRef(id) { return FB.doc(ADM.db, "teams", ADM.team, "private", id); }
+
+function admFB() {
+  if (ADM.app) return;
+  ADM.app = FB.initializeApp(FIREBASE_CONFIG, "glowboard-admin");
+  ADM.auth = FB.initializeAuth(ADM.app, { persistence: FB.inMemoryPersistence });   // không lưu đăng nhập: đóng cửa sổ là khoá
+  ADM.db = FB.initializeFirestore(ADM.app, {});
+  if (/[?&]emu=1/.test(location.search)) {
+    FB.connectAuthEmulator(ADM.auth, "http://127.0.0.1:9099", { disableWarnings: true });
+    FB.connectFirestoreEmulator(ADM.db, "127.0.0.1", 8080);
+  }
+}
+function admUnlocked() { return !!(ADM.user && ADM.user.uid === ADMIN_UID); }
+function admRenderBtn() {
+  const b = $("#admBtn"); if (!b) return;
+  b.classList.toggle("on", ADM.open);
+  b.innerHTML = (admUnlocked() ? UNLOCK_SVG : LOCK_SVG) + "Admin";
+  b.title = admUnlocked() ? (ADM.open ? "Đóng bảng ngày off" : "Mở bảng ngày off") : "Đăng nhập Admin để xem bảng ngày off";
+}
+$("#admBtn").onclick = () => {
+  if (!S.teamId) { toast("Mở board của team trước"); return; }
+  if (!admUnlocked()) { admShowLogin(); return; }
+  ADM.open ? admClose() : admOpen();
+};
+
+/* ---- đăng nhập ---- */
+function admShowLogin() {
+  admVeil.innerHTML = `<div class="admcard" role="dialog" aria-label="Đăng nhập Admin">
+    <h3>${LOCK_SVG.replace('<svg', '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"')} Admin</h3>
+    <p>Nhập tài khoản Admin để xem ngày off, đi trễ, về sớm của team.</p>
+    <div class="pw"><input id="admEmail" type="email" placeholder="Email Admin" autocomplete="off" spellcheck="false"></div>
+    <div class="pw"><input id="admPass" type="password" placeholder="Mật khẩu" autocomplete="off">
+      <button type="button" id="admEye" title="Hiện/ẩn mật khẩu"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+    <div class="err" id="admErr"></div>
+    <div class="bt"><button id="admCancel">Huỷ</button><button class="go" id="admGo">Mở khoá</button></div></div>`;
+  admVeil.classList.add("show");
+  const em = $("#admEmail"), pw = $("#admPass");
+  em.value = store.get("admEmail");
+  (em.value ? pw : em).focus();
+  $("#admEye").onclick = () => { pw.type = pw.type === "password" ? "text" : "password"; pw.focus(); };
+  $("#admCancel").onclick = admHideLogin;
+  $("#admGo").onclick = admLogin;
+  [em, pw].forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") admLogin(); if (e.key === "Escape") admHideLogin(); }));
+}
+function admHideLogin() { admVeil.classList.remove("show"); admVeil.innerHTML = ""; }
+admVeil.addEventListener("mousedown", e => { if (e.target === admVeil) admHideLogin(); });
+async function admLogin() {
+  const em = $("#admEmail").value.trim(), pw = $("#admPass").value, err = $("#admErr"), card = admVeil.querySelector(".admcard");
+  if (!em || !pw) { err.textContent = "Nhập email và mật khẩu"; return; }
+  err.textContent = "Đang kiểm tra…";
+  try {
+    admFB();
+    const cred = await FB.signInWithEmailAndPassword(ADM.auth, em, pw);
+    if (cred.user.uid !== ADMIN_UID) { await FB.signOut(ADM.auth); throw { code: "not-admin" }; }
+    ADM.user = cred.user; store.set("admEmail", em);
+    admHideLogin(); admOpen();
+  } catch (e) {
+    err.textContent = e && e.code === "not-admin" ? "Tài khoản này không phải Admin" : errText(e);
+    card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+    $("#admPass").value = ""; $("#admPass").focus();
+  }
+}
+
+/* ---- mở / đóng bảng ---- */
+function admOpen() {
+  ADM.open = true; offp.hidden = false; admRenderBtn();
+  if (!ADM.ym) ADM.ym = admYm(new Date());
+  admListen();
+  admRender();
+}
+// cửa sổ rộng thêm sang trái đúng bằng bề rộng bảng (đo khi bảng đã vẽ xong)
+function admWiden() {
+  if (ADM.widened || !ADM.open) return;
+  const t = offBody.querySelector(".omx"); if (!t) return;
+  ADM.widened = true;
+  send("ovWiden", { on: true, add: Math.ceil(t.getBoundingClientRect().width + 24) });
+}
+function admClose() {
+  ADM.open = false; offp.hidden = true; admClosePop(); admRenderBtn();
+  if (ADM.widened) { ADM.widened = false; send("ovWiden", { on: false }); }
+}
+function admListen() {
+  if (ADM.team === S.teamId && ADM.unsub) return;
+  if (ADM.unsub) ADM.unsub();
+  ADM.team = S.teamId; ADM.people = null; ADM.months = {}; ADM.loaded = false;
+  ADM.unsub = FB.onSnapshot(FB.collection(ADM.db, "teams", ADM.team, "private"), snap => {
+    ADM.months = {}; let people = null;
+    snap.forEach(d => {
+      if (d.id === "offPeople") people = Array.isArray(d.data().people) ? d.data().people : [];
+      else if (/^off-\d{4}-\d{2}$/.test(d.id)) ADM.months[d.id.slice(4)] = d.data().cells || {};
+    });
+    ADM.loaded = true; ADM.people = people;
+    if (people == null && !snap.metadata.fromCache) admSeedPeople();
+    admRender();
+  }, err => { offBody.innerHTML = `<div class="offempty">${ovEsc(errText(err))}. Nếu vừa cập nhật app: nhớ dán luật Firebase mới (firestore.rules) rồi Publish.</div>`; });
+}
+// lần đầu: lấy danh sách người từ thành viên team (gộp tên trùng, bỏ script Overview)
+async function admSeedPeople() {
+  try {
+    const ms = await FB.getDocs(FB.collection(ADM.db, "teams", ADM.team, "members"));
+    const seen = new Map(), bot = OV.index && OV.index.bot;
+    ms.forEach(d => {
+      const n = String(d.data().name || "").trim();
+      if (!n || d.id === bot || /^overview \(google sheet\)$/i.test(n)) return;
+      if (!seen.has(n.toLowerCase())) seen.set(n.toLowerCase(), n);
+    });
+    const people = [...seen.values()].sort((a, b) => a.localeCompare(b, "vi")).map(name => ({ id: admNewId(), name }));
+    await FB.setDoc(admRef("offPeople"), { people });
+  } catch (e) { toast(errText(e)); }
+}
+function admNewId() { return "p" + Math.random().toString(36).slice(2, 9); }
+
+/* ---- tính toán ---- */
+function admStats(pid) {
+  const cur = ADM.months[ADM.ym] || {};
+  let o = 0, t = 0, s = 0;
+  for (const [k, v] of Object.entries(cur)) if (k.startsWith(pid + "_")) { o += +v.o || 0; if (v.t) t++; if (v.s) s++; }
+  // trung bình off / tháng: từ tháng đầu tiên có dữ liệu (cả team) tới tháng này
+  const yms = Object.keys(ADM.months).filter(ym => Object.keys(ADM.months[ym]).length).sort();
+  const now = admYm(new Date());
+  let avg = null;
+  if (yms.length) {
+    const n = Math.max(1, admMonthsBetween(yms[0], now) + 1);
+    let tot = 0;
+    for (const ym of yms) if (ym <= now) for (const [k, v] of Object.entries(ADM.months[ym])) if (k.startsWith(pid + "_")) tot += +v.o || 0;
+    avg = { v: tot / n, n };
+  }
+  return { o, t, s, avg };
+}
+function admFmt(n) { return n ? (Math.round(n * 10) / 10).toString().replace(".", ",") : ""; }
+
+/* ---- vẽ bảng ---- */
+function admRender() {
+  if (!ADM.open) return;
+  const [y, m] = ADM.ym.split("-").map(Number);
+  $("#offMon").textContent = "Tháng " + m + " / " + y;
+  if (!ADM.loaded) { offBody.innerHTML = `<div class="offempty">Đang tải…</div>`; return; }
+  const people = ADM.people || [];
+  if (!people.length) { offBody.innerHTML = `<div class="offempty">Chưa có ai trong danh sách.<br>Bấm 👥 để thêm người.</div>`; return; }
+  const days = new Date(y, m, 0).getDate(), cells = ADM.months[ADM.ym] || {};
+  const today = new Date(), isCur = admYm(today) === ADM.ym;
+  const dow = d => new Date(y, m - 1, d).getDay();
+  let h = '<table class="omx"><tr><th></th>';
+  for (let d = 1; d <= days; d++) { const w = dow(d); h += `<th class="${w % 6 === 0 ? "we" : ""}${isCur && d === today.getDate() ? " td" : ""}">${d}<small>${ADM_DOW[w]}</small></th>`; }
+  h += '<th class="sep"></th><th class="tc o" title="Số ngày off trong tháng">Off</th><th class="tc l" title="Số lần đi trễ trong tháng">Trễ</th><th class="tc e" title="Số lần về sớm trong tháng">Sớm</th><th class="tc av" title="Trung bình số ngày off mỗi tháng, tính từ tháng đầu tiên có dữ liệu">TB off<br>/tháng</th></tr>';
+  const perDay = new Array(days + 1).fill(0);
+  let sumO = 0, sumT = 0, sumS = 0;
+  for (const p of people) {
+    h += `<tr><td class="nm" title="${ovEsc(p.name)}"><i style="background:${avColor(p.name)}"></i>${ovEsc(p.name)}</td>`;
+    for (let d = 1; d <= days; d++) {
+      const w = dow(d), we = w % 6 === 0, v = cells[p.id + "_" + d] || null;
+      if (we) { h += `<td class="we"></td>`; continue; }
+      let cls = "c", inner = "", tip = p.name + " · " + ADM_DOW[w] + " " + d + "/" + m;
+      if (v) {
+        if (+v.o === 1) { cls += " f"; inner = "1"; perDay[d] += 1; tip += "\nOff 1 ngày"; }
+        else if (+v.o === 0.5) { cls += " h"; perDay[d] += 0.5; tip += "\nOff ½ ngày"; }
+        if (v.t) { inner += '<span class="bd t">T</span>'; tip += "\nĐi trễ"; }
+        if (v.s) { inner += '<span class="bd s">S</span>'; tip += "\nVề sớm"; }
+        if (v.n) { cls += " hasn"; tip += "\n" + v.n; }
+      }
+      if (isCur && d === today.getDate()) cls += " td";
+      if (ADM.pop && ADM.pop.pid === p.id && ADM.pop.d === d) cls += " sel";
+      h += `<td class="${cls}" data-p="${ovEsc(p.id)}" data-d="${d}" title="${ovEsc(tip)}">${inner}</td>`;
+    }
+    const st = admStats(p.id);
+    sumO += st.o; sumT += st.t; sumS += st.s;
+    h += `<td class="sep"></td><td class="tc o">${admFmt(st.o)}</td><td class="tc l">${st.t || ""}</td><td class="tc e">${st.s || ""}</td>`
+      + `<td class="tc av" title="${st.avg ? "Trong " + st.avg.n + " tháng" : ""}">${st.avg ? (Math.round(st.avg.v * 10) / 10).toFixed(1).replace(".", ",") : ""}</td></tr>`;
+  }
+  h += '<tr class="cnt"><td class="nm">Số người off</td>';
+  for (let d = 1; d <= days; d++) h += `<td>${perDay[d] ? admFmt(perDay[d]) : ""}</td>`;
+  h += `<td class="sep"></td><td class="tc o">${admFmt(sumO)}</td><td class="tc l">${sumT || ""}</td><td class="tc e">${sumS || ""}</td><td></td></tr></table>`;
+  offBody.innerHTML = h;
+  if (ADM.pop) admPlacePop();
+  admWiden();
+}
+$("#offPrev").onclick = () => { admClosePop(); ADM.ym = admYmShift(ADM.ym, -1); admRender(); };
+$("#offNext").onclick = () => { admClosePop(); ADM.ym = admYmShift(ADM.ym, 1); admRender(); };
+$("#offToday").onclick = () => { admClosePop(); ADM.ym = admYm(new Date()); admRender(); };
+$("#offClose").onclick = admClose;
+
+/* ---- sửa 1 ô ---- */
+offBody.addEventListener("click", e => {
+  const td = e.target.closest("td.c"); if (!td) return;
+  const pid = td.dataset.p, d = +td.dataset.d;
+  if (ADM.pop && ADM.pop.pid === pid && ADM.pop.d === d) { admClosePop(); return; }
+  admOpenPop(pid, d);
+});
+function admCell(pid, d) { return (ADM.months[ADM.ym] || {})[pid + "_" + d] || { o: 0, t: false, s: false, n: "" }; }
+function admOpenPop(pid, d) {
+  admClosePop();
+  const p = (ADM.people || []).find(x => x.id === pid); if (!p) return;
+  const [y, m] = ADM.ym.split("-").map(Number), v = admCell(pid, d);
+  ADM.pop = { pid, d, ym: ADM.ym };
+  offPop.innerHTML = `<h4><span>${ovEsc(p.name)} · ${ADM_DOW[new Date(y, m - 1, d).getDay()]} ${d}/${m}</span><button id="opX" title="Đóng (Esc)">×</button></h4>
+    <div class="lbl">Nghỉ</div>
+    <div class="seg">${[[0, "Không"], [0.5, "½ ngày"], [1, "1 ngày"]].map(([o, l]) => `<button data-o="${o}" class="${(+v.o || 0) === o ? "on" : ""}">${l}</button>`).join("")}</div>
+    <div class="lbl">Giờ giấc</div>
+    <button class="ck${v.t ? " on" : ""}" data-k="t"><span class="bx"></span><i class="osw" style="background:#5B8CFF">T</i>Đi trễ</button>
+    <button class="ck${v.s ? " on" : ""}" data-k="s"><span class="bx"></span><i class="osw" style="background:#F2B84B;color:#1d1f23">S</i>Về sớm</button>
+    <div class="lbl">Ghi chú</div>
+    <textarea id="opNote" maxlength="300" placeholder="VD: off sáng đi khám, đi trễ do kẹt xe…">${ovEsc(v.n || "")}</textarea>`;
+  offPop.classList.add("show");
+  admPlacePop();
+  admRender();
+  $("#opX").onclick = admClosePop;
+  offPop.querySelectorAll("[data-o]").forEach(b => b.onclick = () => { admSaveCell({ o: +b.dataset.o }); offPop.querySelectorAll("[data-o]").forEach(x => x.classList.toggle("on", x === b)); });
+  offPop.querySelectorAll("[data-k]").forEach(b => b.onclick = () => { const on = !b.classList.contains("on"); b.classList.toggle("on", on); admSaveCell({ [b.dataset.k]: on }); });
+  let nt = 0;
+  $("#opNote").addEventListener("input", e => { clearTimeout(nt); const val = e.target.value; nt = setTimeout(() => admSaveCell({ n: val.trim() }), 500); });
+  $("#opNote").addEventListener("blur", e => { clearTimeout(nt); admSaveCell({ n: e.target.value.trim() }); });
+}
+function admPlacePop() {
+  const td = offBody.querySelector(`td.c[data-p="${CSS.escape(ADM.pop.pid)}"][data-d="${ADM.pop.d}"]`);
+  if (!td) return;
+  const r = td.getBoundingClientRect(), w = offPop.offsetWidth, h = offPop.offsetHeight;
+  // nằm dưới ô (hết chỗ thì lên trên) → các ngày cùng hàng vẫn bấm được để nhập liên tiếp
+  let x = r.left + r.width / 2 - w / 2; x = Math.min(x, innerWidth - w - 6);
+  let y = r.bottom + 6; if (y + h > innerHeight - 6) y = r.top - h - 6;
+  offPop.style.left = Math.max(6, x) + "px"; offPop.style.top = Math.max(6, y) + "px";
+}
+function admClosePop() {
+  if (!ADM.pop) return;
+  const n = $("#opNote"); if (n && document.activeElement === n) n.blur();
+  ADM.pop = null; offPop.classList.remove("show"); offPop.innerHTML = "";
+  admRender();
+}
+async function admSaveCell(patch) {
+  const pp = ADM.pop; if (!pp) return;
+  const key = pp.pid + "_" + pp.d, cur = Object.assign({ o: 0, t: false, s: false, n: "" }, (ADM.months[pp.ym] || {})[key] || {}), next = Object.assign(cur, patch);
+  const empty = !(+next.o) && !next.t && !next.s && !next.n;
+  const ref = admRef("off-" + pp.ym);
+  try {
+    if (empty) { if ((ADM.months[pp.ym] || {})[key]) await FB.updateDoc(ref, { ["cells." + key]: FB.deleteField() }); }
+    else await FB.setDoc(ref, { cells: { [key]: { o: +next.o || 0, t: !!next.t, s: !!next.s, n: String(next.n || "").slice(0, 300) } } }, { merge: true });
+  } catch (e) { toast(errText(e)); }
+}
+document.addEventListener("mousedown", e => { if (ADM.pop && !e.target.closest("#offPop,td.c")) admClosePop(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && ADM.pop) { e.stopPropagation(); admClosePop(); } }, true);
+offBody.addEventListener("scroll", () => { if (ADM.pop) admPlacePop(); });
+window.addEventListener("resize", () => { if (ADM.pop) admPlacePop(); });
+
+/* ---- danh sách người (👥) ---- */
+$("#offPeople").onclick = () => {
+  if (!ADM.people) return;
+  let list = ADM.people.map(p => ({ ...p }));
+  const draw = () => {
+    admVeil.innerHTML = `<div class="admcard" style="width:380px"><h3>Danh sách người</h3>
+      <p>Đổi tên trực tiếp trong ô. Xoá chỉ ẩn khỏi bảng, dữ liệu cũ vẫn giữ.</p>
+      <div class="ppllist">${list.map((p, i) => `<div class="pplrow"><input data-i="${i}" value="${ovEsc(p.name)}" maxlength="40"><button data-del="${i}" title="Xoá khỏi bảng">×</button></div>`).join("")}</div>
+      <div class="pplrow"><input id="pplNew" placeholder="Thêm người mới…" maxlength="40"><button id="pplAdd" title="Thêm" style="color:var(--neon)">＋</button></div>
+      <div class="bt" style="margin-top:10px"><button id="pplCancel">Huỷ</button><button class="go" id="pplSave">Lưu</button></div></div>`;
+    admVeil.querySelectorAll("[data-i]").forEach(inp => inp.oninput = () => { list[+inp.dataset.i].name = inp.value; });
+    admVeil.querySelectorAll("[data-del]").forEach(b => b.onclick = () => { list.splice(+b.dataset.del, 1); draw(); });
+    const add = () => { const v = $("#pplNew").value.trim(); if (!v) return; list.push({ id: admNewId(), name: v }); draw(); $("#pplNew").focus(); };
+    $("#pplAdd").onclick = add;
+    $("#pplNew").addEventListener("keydown", e => { if (e.key === "Enter") add(); });
+    $("#pplCancel").onclick = admHideLogin;
+    $("#pplSave").onclick = async () => {
+      const people = list.map(p => ({ id: p.id, name: p.name.trim() })).filter(p => p.name);
+      try { await FB.setDoc(admRef("offPeople"), { people }); admHideLogin(); } catch (e) { toast(errText(e)); }
+    };
+  };
+  draw();
+  admVeil.classList.add("show");
+};
+// đổi team trong cửa sổ Overview → đóng bảng của team cũ
+function admTeamChanged() { if (ADM.open && ADM.team !== S.teamId) { admClose(); if (ADM.unsub) { ADM.unsub(); ADM.unsub = null; } } }
+admRenderBtn();
 
 send("ready");
 if (OV_MODE) ovModeInit();

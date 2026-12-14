@@ -71,6 +71,15 @@ Script chạy ngầm bằng tài khoản Google của người cài, mỗi phút
 4. Chờ 10–30 giây là cả team thấy dữ liệu.
    Đổi folder / Admin đổi mã team: bấm **<>** trên thanh Overview → copy script mới → dán đè → chạy lại **setup**. Tắt hẳn: trong Apps Script → Triggers (đồng hồ) → xoá trigger `sync`.
 
+## Bảng ngày off (chỉ Admin)
+
+Nút **🔒 Admin** ở góc dưới trái cửa sổ Overview → đăng nhập tài khoản Admin → bảng **Ngày off** mở bên trái (cửa sổ tự rộng ra). Đăng nhập chỉ giữ tới khi đóng cửa sổ Overview; dữ liệu được Firebase khoá, chỉ Admin đọc / ghi được.
+
+- Mỗi người 1 hàng, mỗi ngày 1 cột (thứ 7, CN tô mờ, không bấm được). Bấm 1 ô: chọn **Nghỉ** (Không / ½ / 1 ngày), tick **Đi trễ** (T xanh), **Về sớm** (S vàng), ghi chú. Rê chuột lên ô để xem ghi chú.
+- Cột bên phải: tổng **Off** (ngày), **Trễ**, **Sớm** (lần) trong tháng và **TB off / tháng** (tính từ tháng đầu tiên có dữ liệu). Hàng cuối: số người off mỗi ngày.
+- Nút 👥: thêm / đổi tên / bỏ người (lần đầu tự lấy từ thành viên team).
+- Cần dán luật mới trong `firestore.rules` vào Firebase Console → Firestore → Rules → **Publish**.
+
 ## Tự cập nhật
 Mỗi lần push thay đổi trong `src/` lên GitHub, GitHub Actions (`.github/workflows/release.yml`) tự build và tạo một **Release** mới (`v1.0.<số lần build>`).
 App kiểm tra bản mới 30 giây sau khi mở và mỗi 2 giờ. Khi có bản mới, app tải sẵn và tự khởi động lại lúc bạn không thao tác trên board.

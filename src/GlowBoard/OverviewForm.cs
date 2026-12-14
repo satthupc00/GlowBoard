@@ -23,6 +23,7 @@ namespace GlowBoard
         private readonly Action<string> _toBoard;
         private readonly JavaScriptSerializer _json = new JavaScriptSerializer();
         private bool _ready;
+        private Rectangle? _widenBase;   // kích thước trước khi mở bảng ngày off (cửa sổ rộng thêm sang trái)
 
         public OverviewForm(CoreWebView2Environment env, Settings settings, Icon icon, Func<string> lastData, Action<string> openLink, Action<string> toBoard)
         {
@@ -59,7 +60,7 @@ namespace GlowBoard
         private void SaveBounds()
         {
             _settings.Set("OvMax", WindowState == FormWindowState.Maximized ? 1 : 0);
-            if (WindowState == FormWindowState.Normal)
+            if (WindowState == FormWindowState.Normal && _widenBase == null)
             {
                 _settings.Set("OvX", Left); _settings.Set("OvY", Top); _settings.Set("OvW", Width); _settings.Set("OvH", Height);
             }
@@ -105,8 +106,30 @@ namespace GlowBoard
                     if (d != null) PostRaw(d);
                     break;
                 case "openLink": _openLink(Str("url")); break;
+                case "ovWiden": Widen(msg.TryGetValue("on", out var on) && on is bool b && b, msg.TryGetValue("add", out var add) ? Convert.ToDouble(add) : 0); break;
                 case "ovMeta":
                 case "ovRefresh": _toBoard(e.TryGetWebMessageAsString()); break;   // board ghi lên Firebase
+            }
+        }
+
+        /// <summary>Mở bảng ngày off: rộng thêm sang trái (giữ nguyên chỗ phần Overview); đóng bảng: về kích thước cũ.</summary>
+        private void Widen(bool on, double addCss)
+        {
+            if (WindowState != FormWindowState.Normal) return;
+            if (on && _widenBase == null)
+            {
+                _widenBase = Bounds;
+                var wa = Screen.FromHandle(Handle).WorkingArea;
+                int add = (int)Math.Round(addCss * DeviceDpi / 96.0);
+                int w = Math.Min(wa.Width, Width + add);
+                int x = Math.Max(wa.Left, Right - w);
+                Bounds = new Rectangle(x, Top, w, Height);
+            }
+            else if (!on && _widenBase != null)
+            {
+                int w = _widenBase.Value.Width;
+                Bounds = new Rectangle(Right - w, Top, w, Height);
+                _widenBase = null;
             }
         }
 

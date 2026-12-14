@@ -52,6 +52,11 @@ service cloud.firestore {
       match /items/{itemId} {
         allow read, write: if isAdmin() || isMember(t);
       }
+
+      // Dữ liệu chỉ Admin xem được (bảng ngày off / đi trễ / về sớm của team)
+      match /private/{docId} {
+        allow read, write: if isAdmin();
+      }
     }
   }
 }
