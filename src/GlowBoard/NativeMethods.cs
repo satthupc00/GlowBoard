@@ -36,6 +36,11 @@ namespace GlowBoard
         }
 
         [DllImport("user32.dll")] public static extern bool ReleaseCapture();
+        [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int vKey);
+        public const int VK_LBUTTON = 0x01, VK_RBUTTON = 0x02;
+        /// <summary>Chuột chính đang được giữ (đọc trạng thái toàn hệ thống, kể cả khi WebView đang giữ chuột).</summary>
+        public static bool PrimaryButtonDown() =>
+            (GetAsyncKeyState(System.Windows.Forms.SystemInformation.MouseButtonsSwapped ? VK_RBUTTON : VK_LBUTTON) & 0x8000) != 0;
         [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern int RegisterWindowMessage(string message);

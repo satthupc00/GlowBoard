@@ -41,6 +41,9 @@ namespace GlowBoard
         private bool _maxed;           // đang phóng to (tự làm, vì cửa sổ không viền của WinForms phóng to bị đè taskbar)
         private Rectangle _restore;    // vị trí / kích thước trước khi phóng to
         private DateTime _lastDrag; private Point _lastDragPt;
+        // tự kéo giãn: cửa sổ không viền nên Windows không tự đổi kích thước khi kéo mép → app bám theo chuột
+        private readonly Timer _rzTimer = new Timer { Interval = 15 };
+        private int _rzEdge; private Point _rzStart; private Rectangle _rzBounds;
         private readonly bool _widget; // tuỳ chọn: nằm dưới mọi cửa sổ như widget desktop (mặc định: cửa sổ bình thường)
         private ToolStripMenuItem _onTopItem;
         private ToolStripMenuItem _notifyItem;
@@ -82,6 +85,7 @@ namespace GlowBoard
             _tray.BalloonTipClicked += (s, e) => ShowBoard();
 
             ResizeEnd += (s, e) => SaveBounds();
+            _rzTimer.Tick += (s, e) => ResizeTick();
 
             // Kiểm tra bản mới: 30 giây sau khi mở, sau đó mỗi 2 giờ.
             // Có bản mới thì tải sẵn, đợi lúc bạn không dùng board mới khởi động lại.
@@ -225,6 +229,34 @@ namespace GlowBoard
             Post(new { type = "onTop", on });
         }
 
+        /// <summary>Bắt đầu kéo giãn từ 1 mép / góc (mã HTLEFT…HTBOTTOMRIGHT); kết thúc khi thả chuột trái.</summary>
+        private void StartResize(int ht)
+        {
+            if (_maxed || ht < NativeMethods.HTLEFT || ht > NativeMethods.HTBOTTOMRIGHT) return;
+            _rzEdge = ht; _rzStart = Cursor.Position; _rzBounds = Bounds;
+            NativeMethods.ReleaseCapture();
+            _rzTimer.Start();
+        }
+
+        private void ResizeTick()
+        {
+            if (!NativeMethods.PrimaryButtonDown()) { _rzTimer.Stop(); SaveBounds(); return; }
+            var p = Cursor.Position;
+            int dx = p.X - _rzStart.X, dy = p.Y - _rzStart.Y, e = _rzEdge;
+            bool L = e == NativeMethods.HTLEFT || e == NativeMethods.HTTOPLEFT || e == NativeMethods.HTBOTTOMLEFT;
+            bool R = e == NativeMethods.HTRIGHT || e == NativeMethods.HTTOPRIGHT || e == NativeMethods.HTBOTTOMRIGHT;
+            bool T = e == NativeMethods.HTTOP || e == NativeMethods.HTTOPLEFT || e == NativeMethods.HTTOPRIGHT;
+            bool B = e == NativeMethods.HTBOTTOM || e == NativeMethods.HTBOTTOMLEFT || e == NativeMethods.HTBOTTOMRIGHT;
+            int minW = Math.Max(MinimumSize.Width, Scale(300)), minH = Math.Max(MinimumSize.Height, Scale(240));
+            int l = _rzBounds.Left, t = _rzBounds.Top, r = _rzBounds.Right, b = _rzBounds.Bottom;
+            if (L) l = Math.Min(l + dx, r - minW);
+            if (R) r = Math.Max(r + dx, l + minW);
+            if (T) t = Math.Min(t + dy, b - minH);
+            if (B) b = Math.Max(b + dy, t + minH);
+            var nb = Rectangle.FromLTRB(l, t, r, b);
+            if (nb != Bounds) Bounds = nb;
+        }
+
         /// <summary>Phóng to vừa vùng làm việc của màn hình (không đè taskbar) / thu về kích thước cũ.</summary>
         private void SetMax(bool on)
         {
@@ -364,6 +396,11 @@ namespace GlowBoard
 
         protected override void WndProc(ref Message m)
         {
+            if (m.Msg == NativeMethods.WM_NCLBUTTONDOWN && (int)m.WParam >= NativeMethods.HTLEFT && (int)m.WParam <= NativeMethods.HTBOTTOMRIGHT)
+            {
+                StartResize((int)m.WParam);   // viền 5px quanh board
+                return;
+            }
             if (m.Msg == NativeMethods.WM_SHOWME)
             {
                 ShowBoard();
@@ -566,9 +603,7 @@ namespace GlowBoard
                         default: ht = 0; break;
                     }
                     if (ht == 0) break;
-                    NativeMethods.ReleaseCapture();
-                    NativeMethods.SendMessage(Handle, NativeMethods.WM_NCLBUTTONDOWN, (IntPtr)ht, IntPtr.Zero);
-                    SaveBounds();
+                    StartResize(ht);
                     break;
                 }
                 case "drag":
@@ -677,7 +712,7 @@ namespace GlowBoard
 
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { _updateTimer.Dispose(); _tray?.Dispose(); _web?.Dispose(); }
+            if (disposing) { _updateTimer.Dispose(); _rzTimer.Dispose(); _tray?.Dispose(); _web?.Dispose(); }
             base.Dispose(disposing);
         }
     }
