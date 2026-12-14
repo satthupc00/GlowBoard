@@ -38,6 +38,9 @@ namespace GlowBoard
 
         private bool _peek;            // tạm thời cho board nổi lên trên các cửa sổ khác
         private bool _onTop;           // tuỳ chọn: luôn nằm trên mọi cửa sổ
+        private bool _maxed;           // đang phóng to (tự làm, vì cửa sổ không viền của WinForms phóng to bị đè taskbar)
+        private Rectangle _restore;    // vị trí / kích thước trước khi phóng to
+        private DateTime _lastDrag; private Point _lastDragPt;
         private readonly bool _widget; // tuỳ chọn: nằm dưới mọi cửa sổ như widget desktop (mặc định: cửa sổ bình thường)
         private ToolStripMenuItem _onTopItem;
         private ToolStripMenuItem _notifyItem;
@@ -129,7 +132,7 @@ namespace GlowBoard
 
         private void SaveBounds()
         {
-            if (WindowState != FormWindowState.Normal) return;
+            if (WindowState != FormWindowState.Normal || _maxed) return;
             _settings.Set("X", Left); _settings.Set("Y", Top); _settings.Set("W", Width); _settings.Set("H", Height);
             _settings.Save();
         }
@@ -156,7 +159,7 @@ namespace GlowBoard
             m.Items.Add(new ToolStripMenuItem("Chế độ widget (luôn nằm dưới các cửa sổ khác)", null, async (s, e) => await SwitchModeAsync()) { Checked = _widget });
             _autoStartItem = new ToolStripMenuItem("Khởi động cùng Windows", null, (s, e) => ToggleAutoStart()) { Checked = IsAutoStart() };
             m.Items.Add(_autoStartItem);
-            m.Items.Add("Đưa board về vị trí mặc định", null, (s, e) => { Bounds = DefaultBounds(); SaveBounds(); ShowBoard(); });
+            m.Items.Add("Đưa board về vị trí mặc định", null, (s, e) => { SetMax(false); Bounds = DefaultBounds(); SaveBounds(); ShowBoard(); });
             m.Items.Add("Kiểm tra cập nhật", null, async (s, e) => await CheckUpdateAsync(true));
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(new ToolStripMenuItem("GlowBoard v" + Updater.CurrentVersion) { Enabled = false });
@@ -222,6 +225,28 @@ namespace GlowBoard
             Post(new { type = "onTop", on });
         }
 
+        /// <summary>Phóng to vừa vùng làm việc của màn hình (không đè taskbar) / thu về kích thước cũ.</summary>
+        private void SetMax(bool on)
+        {
+            if (on == _maxed) return;
+            if (on)
+            {
+                SaveBounds();
+                _restore = Bounds;
+                _maxed = true;
+                Padding = new Padding(0);
+                Bounds = Screen.FromHandle(Handle).WorkingArea;
+            }
+            else
+            {
+                _maxed = false;
+                Padding = new Padding(Scale(5));
+                Bounds = _restore.Width > 0 ? _restore : DefaultBounds();
+            }
+            _settings.Set("Max", on ? 1 : 0); _settings.Save();
+            Post(new { type = "maxState", max = _maxed });
+        }
+
         /// <summary>Đổi giữa cửa sổ bình thường và widget: lưu lựa chọn rồi tự mở lại app.</summary>
         private async Task SwitchModeAsync()
         {
@@ -272,6 +297,7 @@ namespace GlowBoard
             base.OnShown(e);
             if (_onTop) TopMost = true; else SendToBottom();
             if (!_widget) Activate();
+            if (_settings.GetBool("Max")) SetMax(true);
         }
 
         protected override void OnDeactivate(EventArgs e)
@@ -355,7 +381,7 @@ namespace GlowBoard
             }
             base.WndProc(ref m);
 
-            if (m.Msg == NativeMethods.WM_NCHITTEST && (int)m.Result == 1 /* HTCLIENT */)
+            if (m.Msg == NativeMethods.WM_NCHITTEST && (int)m.Result == 1 /* HTCLIENT */ && !_maxed)
             {
                 // Kéo các cạnh viền để mở rộng / thu nhỏ board
                 var p = PointToClient(new Point(unchecked((short)(long)m.LParam), unchecked((short)((long)m.LParam >> 16))));
@@ -497,6 +523,7 @@ namespace GlowBoard
                 case "ready":
                     Post(new { type = "onTop", on = _onTop });
                     Post(new { type = "winMode", widget = _widget });
+                    Post(new { type = "maxState", max = _maxed });
                     PostUpd(_updater.StagedVersion != null ? "new" : "idle", _updater.StagedVersion?.ToString());
                     if (_justUpdated) Post(new { type = "toast", message = "Đã cập nhật GlowBoard lên v" + Updater.CurrentVersion });
                     break;
@@ -518,11 +545,26 @@ namespace GlowBoard
                     _ovData = e.TryGetWebMessageAsString();
                     _ov?.PostRaw(_ovData);
                     break;
+                case "toggleMax": SetMax(!_maxed); break;
                 case "drag":
+                {
+                    // double-click thanh dưới = phóng to / thu về (lần bấm đầu đã giao chuột cho Windows để kéo, nên trang không nhận được dblclick)
+                    var now = DateTime.Now; var pt = Cursor.Position;
+                    if ((now - _lastDrag).TotalMilliseconds <= SystemInformation.DoubleClickTime
+                        && Math.Abs(pt.X - _lastDragPt.X) <= SystemInformation.DoubleClickSize.Width
+                        && Math.Abs(pt.Y - _lastDragPt.Y) <= SystemInformation.DoubleClickSize.Height)
+                    {
+                        _lastDrag = DateTime.MinValue;
+                        SetMax(!_maxed);
+                        break;
+                    }
+                    _lastDrag = now; _lastDragPt = pt;
+                    if (_maxed) break;          // đang phóng to thì không kéo đi
                     NativeMethods.ReleaseCapture();
                     NativeMethods.SendMessage(Handle, NativeMethods.WM_NCLBUTTONDOWN, (IntPtr)NativeMethods.HTCAPTION, IntPtr.Zero);
                     SaveBounds();
                     break;
+                }
             }
         }
 

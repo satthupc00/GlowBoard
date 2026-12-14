@@ -46,7 +46,7 @@ Board ghi chú cho team trên Windows: cửa sổ gọn, có trên taskbar, ch�
 | Di chuyển / mở rộng board | Kéo thanh dưới cùng (chỗ trống) · kéo các cạnh viền |
 | Kiểm tra cập nhật | Nút ⟳ cạnh ⚙ ở thanh dưới cùng (xanh = đã là bản mới nhất, nhấp nháy xanh = có bản mới, bấm để cài) |
 | Luôn nằm trên cùng | Nút ghim 📌 ở thanh dưới cùng, hoặc khay hệ thống → **Luôn nằm trên cùng** |
-| Cửa sổ | Như app bình thường: click vào board là nổi lên trên, có trên taskbar & Alt+Tab; nút **–** thu nhỏ xuống taskbar. Click icon ở khay hệ thống cũng mở lại board |
+| Cửa sổ | Như app bình thường: click vào board là nổi lên trên, có trên taskbar & Alt+Tab; nút **–** thu nhỏ xuống taskbar, nút **□** phóng to vừa màn hình / thu về (hoặc double-click chỗ trống ở thanh dưới); kéo các cạnh viền để chỉnh kích thước. Click icon ở khay hệ thống cũng mở lại board |
 | Chế độ widget | Khay hệ thống → **Chế độ widget**: board luôn nằm dưới các cửa sổ khác như widget desktop (app tự mở lại để đổi chế độ) |
 
 ## Overview – tổng quan task từ Google Sheet
