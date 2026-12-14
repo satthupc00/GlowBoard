@@ -462,6 +462,14 @@
   .of.ovlift{z-index:5;background:#30343c;box-shadow:0 10px 24px rgba(0,0,0,.45),inset 3px 0 0 var(--red)}
   .ovdragging,.ovdragging *{cursor:grabbing !important}
   .ofh{touch-action:none}
+  html.rzon *{cursor:inherit !important}
+  .foot{position:relative}
+  .foot::after{content:"";position:absolute;right:2px;bottom:2px;width:7px;height:7px;pointer-events:none;opacity:.45;
+    background:linear-gradient(135deg,transparent 0 45%,#8D929C 45% 55%,transparent 55% 70%,#8D929C 70% 80%,transparent 80%)}
+  html.winmax .foot::after,.ovmode .foot::after{display:none}
+  .attmode .ovcol,.attmode #admBtn{display:none !important}
+  .attmode .offp{max-width:none;flex:1;border-right:0}
+  .attmode .ovfoot .credit{margin-left:auto}
   .ovfoot{display:none}
   .ovmode #app>*:not(.canvas):not(.ovmenu):not(.offpop),.ovmode .canvas>*:not(#ovp){display:none !important}
   .ovmode #ovp{transition:none}
@@ -539,7 +547,7 @@
   .offpop .ck .bx{width:16px;height:16px;border-radius:4px;border:1.5px solid #6a6f79;display:grid;place-items:center}
   .offpop .ck.on .bx{background:var(--red);border-color:var(--red)}
   .offpop .ck.on .bx::after{content:"";width:8px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
-  .offpop textarea{width:100%;min-height:48px;resize:vertical;background:#26292f;border:1px solid #4a4e57;border-radius:6px;color:#fff;font:12px/1.4 inherit;padding:6px;outline:none;-webkit-user-select:text;user-select:text}
+  .offpop textarea{width:100%;min-height:48px;resize:vertical;background:#26292f;border:1px solid #4a4e57;border-radius:6px;color:#fff;font-family:inherit;font-size:12.5px;line-height:1.4;padding:6px;outline:none;-webkit-user-select:text;user-select:text}
   .offpop textarea:focus{border-color:var(--red)}
   .admveil{position:absolute;inset:0;z-index:30;background:rgba(10,11,13,.55);display:none;align-items:center;justify-content:center}
   .admveil.show{display:flex}
@@ -1512,7 +1520,35 @@ $("#bTop").onclick = () => send("toggleTop");
 $("#bHide").onclick = () => { if (saveTimer) flush(); send("hide"); };
 // phóng to / thu về: nút □; double-click chỗ trống của thanh dưới do host bắt (xem MainForm "drag")
 $("#bMax").onclick = () => send("toggleMax");
+// kéo giãn cửa sổ board từ mép / góc (con trỏ đổi thành mũi tên khi rê sát mép)
+let winMax = false;
+const RZ_EDGE = 5, RZ_CORNER = 16;
+const RZ_CUR = { l: "ew-resize", r: "ew-resize", t: "ns-resize", b: "ns-resize", tl: "nwse-resize", br: "nwse-resize", tr: "nesw-resize", bl: "nesw-resize" };
+function rzHit(x, y) {
+  if (!host || OV_MODE || winMax) return "";
+  const w = innerWidth, h = innerHeight;
+  const l = x < RZ_EDGE, r = x >= w - RZ_EDGE, t = y < RZ_EDGE, b = y >= h - RZ_EDGE;
+  const lc = x < RZ_CORNER, rc = x >= w - RZ_CORNER, tc = y < RZ_CORNER, bc = y >= h - RZ_CORNER;
+  if ((t && lc) || (l && tc)) return "tl";
+  if ((t && rc) || (r && tc)) return "tr";
+  if ((b && lc) || (l && bc)) return "bl";
+  if ((b && rc) || (r && bc) || (x >= w - 12 && y >= h - 12)) return "br";   // góc dưới phải: vùng cầm rộng hơn (có dấu kéo)
+  return l ? "l" : r ? "r" : t ? "t" : b ? "b" : "";
+}
+document.addEventListener("pointermove", e => {
+  if (e.buttons) return;
+  const hit = rzHit(e.clientX, e.clientY), el = document.documentElement;
+  el.classList.toggle("rzon", !!hit); el.style.cursor = hit ? RZ_CUR[hit] : "";
+}, true);
+document.addEventListener("pointerdown", e => {
+  if (e.button !== 0) return;
+  const hit = rzHit(e.clientX, e.clientY); if (!hit) return;
+  e.preventDefault(); e.stopPropagation();
+  send("resize", { edge: hit });
+}, true);
+document.addEventListener("mouseleave", () => { document.documentElement.classList.remove("rzon"); document.documentElement.style.cursor = ""; });
 function setMaxState(max) {
+  winMax = max; document.documentElement.classList.toggle("winmax", max);
   const b = $("#bMax");
   b.querySelector(".mx").style.display = max ? "none" : "";
   b.querySelector(".rs").style.display = max ? "" : "none";
@@ -2339,7 +2375,8 @@ $("#bUpd").onclick = () => {
    (không có "order" nên không lẫn vào danh sách đầu mục). App chỉ việc lắng nghe. */
 const OV_DEFAULT_FOLDER = "1qU8jVJETb_pg5C2hocS3Hd2s4_jNf0ZG";
 const OV_STALE = 30 * 60 * 1000;                        // script gửi tín hiệu mỗi 15 phút; quá 30 phút = có thể đã dừng
-const OV_MODE = new URLSearchParams(location.search).has("ov");   // trang này là cửa sổ Overview rời
+const ATT_MODE = new URLSearchParams(location.search).has("att");  // trang này là cửa sổ bảng chấm công (Ngày off) rời
+const OV_MODE = new URLSearchParams(location.search).has("ov") || ATT_MODE;   // cửa sổ rời: không tự kết nối Firebase của board
 const OV = { reqAt: 0, reqBase: 0, index: null, files: {}, meta: { order: [], closed: [] }, open: false, win: false, setup: false, openP: new Set(), unsub: null, fileUnsubs: {} };
 const ovp = $("#ovp"), ovBody = $("#ovBody"), ovMenu = $("#ovMenu");
 const OV_ORDER = { wip: 0, left: 1, done: 2 };
@@ -2466,7 +2503,7 @@ function ovHostMsg(msg) {
 function ovModeInit() {
   document.documentElement.classList.add("ovmode");
   OV.open = true; ovp.classList.add("show");
-  renderOv();
+  if (ATT_MODE) attModeInit(); else renderOv();
   send("ovReady");
 }
 if (OV_MODE) $("#ovBack").hidden = true;
@@ -2826,9 +2863,11 @@ function admRenderBtn() {
   const b = $("#admBtn"); if (!b) return;
   b.classList.toggle("on", ADM.open);
   b.innerHTML = (admUnlocked() ? UNLOCK_SVG : LOCK_SVG) + "Admin";
-  b.title = admUnlocked() ? (ADM.open ? "Đóng bảng ngày off" : "Mở bảng ngày off") : "Đăng nhập Admin để xem bảng ngày off";
+  b.title = host && !ATT_MODE ? "Mở bảng ngày off (cần mật khẩu Admin)"
+    : admUnlocked() ? (ADM.open ? "Đóng bảng ngày off" : "Mở bảng ngày off") : "Đăng nhập Admin để xem bảng ngày off";
 }
 $("#admBtn").onclick = () => {
+  if (host && !ATT_MODE) { send("attOpen"); return; }          // trong app: bảng chấm công là cửa sổ riêng
   if (!S.teamId) { toast("Mở board của team trước"); return; }
   if (!admUnlocked()) { admShowLogin(); return; }
   ADM.open ? admClose() : admOpen();
@@ -2848,12 +2887,14 @@ function admShowLogin() {
   em.value = store.get("admEmail");
   (em.value ? pw : em).focus();
   $("#admEye").onclick = () => { pw.type = pw.type === "password" ? "text" : "password"; pw.focus(); };
-  $("#admCancel").onclick = admHideLogin;
+  $("#admCancel").onclick = admCancelLogin;
   $("#admGo").onclick = admLogin;
-  [em, pw].forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") admLogin(); if (e.key === "Escape") admHideLogin(); }));
+  [em, pw].forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") admLogin(); if (e.key === "Escape") admCancelLogin(); }));
 }
 function admHideLogin() { admVeil.classList.remove("show"); admVeil.innerHTML = ""; }
-admVeil.addEventListener("mousedown", e => { if (e.target === admVeil) admHideLogin(); });
+// cửa sổ chấm công: chưa đăng nhập thì không đóng được màn khoá (Huỷ = đóng cửa sổ)
+function admCancelLogin() { if (ATT_MODE && !admUnlocked()) send("closeWin"); else admHideLogin(); }
+admVeil.addEventListener("mousedown", e => { if (e.target === admVeil && !(ATT_MODE && !admUnlocked() && admVeil.querySelector("#admPass"))) admHideLogin(); });
 async function admLogin() {
   const em = $("#admEmail").value.trim(), pw = $("#admPass").value, err = $("#admErr"), card = admVeil.querySelector(".admcard");
   if (!em || !pw) { err.textContent = "Nhập email và mật khẩu"; return; }
@@ -2880,7 +2921,7 @@ function admOpen() {
 }
 // cửa sổ rộng thêm sang trái đúng bằng bề rộng bảng (đo khi bảng đã vẽ xong)
 function admWiden() {
-  if (ADM.widened || !ADM.open) return;
+  if (ADM.widened || !ADM.open || ATT_MODE) return;
   const t = offBody.querySelector(".omx"); if (!t) return;
   ADM.widened = true;
   send("ovWiden", { on: true, add: Math.ceil(t.getBoundingClientRect().width + 24) });
@@ -2890,6 +2931,7 @@ function admClose() {
   if (ADM.widened) { ADM.widened = false; send("ovWiden", { on: false }); }
 }
 function admListen() {
+  if (!S.teamId) { ADM.loaded = false; offBody.innerHTML = `<div class="offempty">Mở board của team trên GlowBoard để xem bảng ngày off.</div>`; return; }
   if (ADM.team === S.teamId && ADM.unsub) return;
   if (ADM.unsub) ADM.unsub();
   ADM.team = S.teamId; ADM.people = null; ADM.months = {}; ADM.loaded = false;
@@ -2944,6 +2986,7 @@ function admRender() {
   if (!ADM.open) return;
   const [y, m] = ADM.ym.split("-").map(Number);
   $("#offMon").textContent = "Tháng " + m + " / " + y;
+  if (!S.teamId) return;
   if (!ADM.loaded) { offBody.innerHTML = `<div class="offempty">Đang tải…</div>`; return; }
   const people = ADM.people || [];
   if (!people.length) { offBody.innerHTML = `<div class="offempty">Chưa có ai trong danh sách.<br>Bấm 👥 để thêm người.</div>`; return; }
@@ -2987,7 +3030,7 @@ function admRender() {
 $("#offPrev").onclick = () => { admClosePop(); ADM.ym = admYmShift(ADM.ym, -1); admRender(); };
 $("#offNext").onclick = () => { admClosePop(); ADM.ym = admYmShift(ADM.ym, 1); admRender(); };
 $("#offToday").onclick = () => { admClosePop(); ADM.ym = admYm(new Date()); admRender(); };
-$("#offClose").onclick = admClose;
+$("#offClose").onclick = () => ATT_MODE ? send("closeWin") : admClose();
 
 /* ---- sửa 1 ô ---- */
 offBody.addEventListener("click", e => {
@@ -3075,7 +3118,19 @@ $("#offPeople").onclick = () => {
   admVeil.classList.add("show");
 };
 // đổi team trong cửa sổ Overview → đóng bảng của team cũ
-function admTeamChanged() { if (ADM.open && ADM.team !== S.teamId) { admClose(); if (ADM.unsub) { ADM.unsub(); ADM.unsub = null; } } }
+function admTeamChanged() {
+  if (ATT_MODE) { if (admUnlocked() && ADM.team !== S.teamId) { if (ADM.unsub) { ADM.unsub(); ADM.unsub = null; } admOpen(); } return; }
+  if (ADM.open && ADM.team !== S.teamId) { admClose(); if (ADM.unsub) { ADM.unsub(); ADM.unsub = null; } }
+}
+// cửa sổ bảng chấm công riêng: mở ra là màn đăng nhập Admin; đóng cửa sổ = khoá
+function attModeInit() {
+  document.documentElement.classList.add("attmode");
+  document.title = "Mondiro GlowBoard – Ngày off";
+  offp.hidden = false;
+  offBody.innerHTML = `<div class="offempty">Đăng nhập Admin để xem bảng ngày off.</div>`;
+  $("#offMon").textContent = "";
+  admShowLogin();
+}
 admRenderBtn();
 
 send("ready");

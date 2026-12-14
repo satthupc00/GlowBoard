@@ -428,6 +428,7 @@ namespace GlowBoard
         internal const string AppOrigin = "https://glowboard.app/";
         private CoreWebView2Environment _env;
         private OverviewForm _ov;          // cửa sổ Overview rời (null khi đang đóng)
+        private OverviewForm _att;         // cửa sổ bảng chấm công / ngày off (chỉ Admin)
         private string _ovData;            // dữ liệu Overview mới nhất từ board, gửi lại khi mở cửa sổ
 
         protected override async void OnLoad(EventArgs e)
@@ -544,8 +545,32 @@ namespace GlowBoard
                 case "ovData":
                     _ovData = e.TryGetWebMessageAsString();
                     _ov?.PostRaw(_ovData);
+                    _att?.PostRaw(_ovData);
                     break;
                 case "toggleMax": SetMax(!_maxed); break;
+                case "resize":
+                {
+                    // kéo giãn từ mép / góc trong giao diện (vùng viền 5px của cửa sổ quá nhỏ, khó bắt)
+                    if (_maxed) break;
+                    int ht;
+                    switch (Str("edge"))
+                    {
+                        case "l": ht = NativeMethods.HTLEFT; break;
+                        case "r": ht = NativeMethods.HTRIGHT; break;
+                        case "t": ht = NativeMethods.HTTOP; break;
+                        case "b": ht = NativeMethods.HTBOTTOM; break;
+                        case "tl": ht = NativeMethods.HTTOPLEFT; break;
+                        case "tr": ht = NativeMethods.HTTOPRIGHT; break;
+                        case "bl": ht = NativeMethods.HTBOTTOMLEFT; break;
+                        case "br": ht = NativeMethods.HTBOTTOMRIGHT; break;
+                        default: ht = 0; break;
+                    }
+                    if (ht == 0) break;
+                    NativeMethods.ReleaseCapture();
+                    NativeMethods.SendMessage(Handle, NativeMethods.WM_NCLBUTTONDOWN, (IntPtr)ht, IntPtr.Zero);
+                    SaveBounds();
+                    break;
+                }
                 case "drag":
                 {
                     // double-click thanh dưới = phóng to / thu về (lần bấm đầu đã giao chuột cho Windows để kéo, nên trang không nhận được dblclick)
@@ -573,11 +598,22 @@ namespace GlowBoard
             if (_env == null) return;
             if (_ov == null || _ov.IsDisposed)
             {
-                _ov = new OverviewForm(_env, _settings, LoadAppIcon(new Size(Scale(32), Scale(32))), () => _ovData, OpenLink, ForwardFromOverview);
+                _ov = new OverviewForm(_env, _settings, LoadAppIcon(new Size(Scale(32), Scale(32))), () => _ovData, OpenLink, ForwardFromOverview, OpenAttendance);
                 _ov.FormClosed += (s, a) => { _ov = null; Post(new { type = "ovState", open = false }); };
                 Post(new { type = "ovState", open = true });
             }
             _ov.BringUp();
+        }
+
+        private void OpenAttendance()
+        {
+            if (_env == null) return;
+            if (_att == null || _att.IsDisposed)
+            {
+                _att = new OverviewForm(_env, _settings, LoadAppIcon(new Size(Scale(32), Scale(32))), () => _ovData, OpenLink, ForwardFromOverview, null, true);
+                _att.FormClosed += (s, a) => _att = null;
+            }
+            _att.BringUp();
         }
 
         /// <summary>Cửa sổ Overview không có kết nối riêng: thay đổi (thứ tự, Active/Close) chuyển về board để ghi.</summary>

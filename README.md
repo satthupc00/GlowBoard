@@ -46,7 +46,7 @@ Board ghi chú cho team trên Windows: cửa sổ gọn, có trên taskbar, ch�
 | Di chuyển / mở rộng board | Kéo thanh dưới cùng (chỗ trống) · kéo các cạnh viền |
 | Kiểm tra cập nhật | Nút ⟳ cạnh ⚙ ở thanh dưới cùng (xanh = đã là bản mới nhất, nhấp nháy xanh = có bản mới, bấm để cài) |
 | Luôn nằm trên cùng | Nút ghim 📌 ở thanh dưới cùng, hoặc khay hệ thống → **Luôn nằm trên cùng** |
-| Cửa sổ | Như app bình thường: click vào board là nổi lên trên, có trên taskbar & Alt+Tab; nút **–** thu nhỏ xuống taskbar, nút **□** phóng to vừa màn hình / thu về (hoặc double-click chỗ trống ở thanh dưới); kéo các cạnh viền để chỉnh kích thước. Click icon ở khay hệ thống cũng mở lại board |
+| Cửa sổ | Như app bình thường: click vào board là nổi lên trên, có trên taskbar & Alt+Tab; nút **–** thu nhỏ xuống taskbar, nút **□** phóng to vừa màn hình / thu về (hoặc double-click chỗ trống ở thanh dưới); rê chuột sát mép / góc board (con trỏ đổi thành mũi tên) rồi kéo để chỉnh kích thước. Click icon ở khay hệ thống cũng mở lại board |
 | Chế độ widget | Khay hệ thống → **Chế độ widget**: board luôn nằm dưới các cửa sổ khác như widget desktop (app tự mở lại để đổi chế độ) |
 
 ## Overview – tổng quan task từ Google Sheet
@@ -73,7 +73,7 @@ Script chạy ngầm bằng tài khoản Google của người cài, mỗi phút
 
 ## Bảng ngày off (chỉ Admin)
 
-Nút **🔒 Admin** ở góc dưới trái cửa sổ Overview → đăng nhập tài khoản Admin → bảng **Ngày off** mở bên trái (cửa sổ tự rộng ra). Đăng nhập chỉ giữ tới khi đóng cửa sổ Overview; dữ liệu được Firebase khoá, chỉ Admin đọc / ghi được.
+Nút **🔒 Admin** ở góc dưới trái cửa sổ Overview → mở **cửa sổ Ngày off riêng** (phóng to / thu nhỏ / kéo giãn, nhớ vị trí) → đăng nhập tài khoản Admin. Đóng cửa sổ là khoá lại; dữ liệu được Firebase khoá, chỉ Admin đọc / ghi được.
 
 - Mỗi người 1 hàng, mỗi ngày 1 cột (thứ 7, CN tô mờ, không bấm được). Bấm 1 ô: chọn **Nghỉ** (Không / ½ / 1 ngày), tick **Đi trễ** (T xanh), **Về sớm** (S vàng), ghi chú. Rê chuột lên ô để xem ghi chú.
 - Cột bên phải: tổng **Off** (ngày), **Trễ**, **Sớm** (lần) trong tháng và **TB off / tháng** (tính từ tháng đầu tiên có dữ liệu). Hàng cuối: số người off mỗi ngày.
