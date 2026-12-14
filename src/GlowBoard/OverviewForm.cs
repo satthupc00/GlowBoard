@@ -32,7 +32,7 @@ namespace GlowBoard
         {
             _env = env; _settings = settings; _lastData = lastData; _openLink = openLink; _toBoard = toBoard;
             _openAttendance = openAttendance; _att = attendance; _key = attendance ? "At" : "Ov";
-            Text = attendance ? "Mondiro GlowBoard – Ngày off" : "Mondiro GlowBoard – Overview";
+            Text = attendance ? "Mondiro GlowBoard – Admin" : "Mondiro GlowBoard – Overview";   // không ghi tên bảng: chưa đăng nhập thì không lộ đây là bảng gì
             Icon = icon;
             StartPosition = FormStartPosition.Manual;
             BackColor = Color.FromArgb(0x2B, 0x2D, 0x31);

@@ -468,6 +468,7 @@
     background:linear-gradient(135deg,transparent 0 45%,#8D929C 45% 55%,transparent 55% 70%,#8D929C 70% 80%,transparent 80%)}
   html.winmax .foot::after,.ovmode .foot::after{display:none}
   .attmode .ovcol,.attmode #admBtn{display:none !important}
+  .attlocked #offp{visibility:hidden}
   .attmode .offp{max-width:none;flex:1;border-right:0}
   .attmode .ovfoot .credit{margin-left:auto}
   .ovfoot{display:none}
@@ -2863,7 +2864,7 @@ function admRenderBtn() {
   const b = $("#admBtn"); if (!b) return;
   b.classList.toggle("on", ADM.open);
   b.innerHTML = (admUnlocked() ? UNLOCK_SVG : LOCK_SVG) + "Admin";
-  b.title = host && !ATT_MODE ? "Mở bảng ngày off (cần mật khẩu Admin)"
+  b.title = host && !ATT_MODE ? "Admin"
     : admUnlocked() ? (ADM.open ? "Đóng bảng ngày off" : "Mở bảng ngày off") : "Đăng nhập Admin để xem bảng ngày off";
 }
 $("#admBtn").onclick = () => {
@@ -2904,6 +2905,7 @@ async function admLogin() {
     const cred = await FB.signInWithEmailAndPassword(ADM.auth, em, pw);
     if (cred.user.uid !== ADMIN_UID) { await FB.signOut(ADM.auth); throw { code: "not-admin" }; }
     ADM.user = cred.user; store.set("admEmail", em);
+    document.documentElement.classList.remove("attlocked");
     admHideLogin(); admOpen();
   } catch (e) {
     err.textContent = e && e.code === "not-admin" ? "Tài khoản này không phải Admin" : errText(e);
@@ -3124,10 +3126,10 @@ function admTeamChanged() {
 }
 // cửa sổ bảng chấm công riêng: mở ra là màn đăng nhập Admin; đóng cửa sổ = khoá
 function attModeInit() {
-  document.documentElement.classList.add("attmode");
-  document.title = "Mondiro GlowBoard – Ngày off";
+  document.documentElement.classList.add("attmode", "attlocked");   // chưa đăng nhập: ẩn toàn bộ bảng, chỉ còn ô đăng nhập
+  document.title = "Mondiro GlowBoard – Admin";
   offp.hidden = false;
-  offBody.innerHTML = `<div class="offempty">Đăng nhập Admin để xem bảng ngày off.</div>`;
+  offBody.innerHTML = "";
   $("#offMon").textContent = "";
   admShowLogin();
 }
