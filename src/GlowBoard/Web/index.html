@@ -544,7 +544,7 @@
   .admveil{position:absolute;inset:0;z-index:30;background:rgba(10,11,13,.55);display:none;align-items:center;justify-content:center}
   .admveil.show{display:flex}
   .admcard{width:340px;max-width:90%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;box-shadow:0 18px 40px rgba(0,0,0,.5);animation:popIn .2s ease-out}
-  .admcard h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:6px}
+  .admcard h3{margin:0 0 12px;font-size:15px;display:flex;align-items:center;gap:6px}
   .admcard p{margin:0 0 12px;color:#c4c7cd;font-size:12.5px}
   .admcard .pw{display:flex;align-items:center;gap:6px;height:44px;background:#1f2126;border-radius:12px;padding:0 6px 0 12px;box-shadow:0 0 0 1px var(--line);margin-bottom:8px}
   .admcard .pw:focus-within{box-shadow:0 0 0 2px var(--red)}
@@ -2838,7 +2838,6 @@ $("#admBtn").onclick = () => {
 function admShowLogin() {
   admVeil.innerHTML = `<div class="admcard" role="dialog" aria-label="Đăng nhập Admin">
     <h3>${LOCK_SVG.replace('<svg', '<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"')} Admin</h3>
-    <p>Nhập tài khoản Admin để xem ngày off, đi trễ, về sớm của team.</p>
     <div class="pw"><input id="admEmail" type="email" placeholder="Email Admin" autocomplete="off" spellcheck="false"></div>
     <div class="pw"><input id="admPass" type="password" placeholder="Mật khẩu" autocomplete="off">
       <button type="button" id="admEye" title="Hiện/ẩn mật khẩu"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
