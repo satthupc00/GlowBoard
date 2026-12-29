@@ -59,6 +59,7 @@ Nút **▦ Overview** ở thanh dưới cùng (cạnh ⚙) mở **cửa sổ Ove
 - Bấm icon sheet xanh để mở file · bấm tên file để thu gọn. Dữ liệu tự cập nhật khoảng 1–2 phút sau khi sheet được sửa.
 - **Refresh**: bắt script đọc lại toàn bộ file ở lần chạy kế tiếp (tối đa ~1 phút), không đợi Drive báo file đã sửa.
 - **Giữ & kéo** tên file để đổi thứ tự ưu tiên các dự án (các file khác tự trượt chỗ). Chung cho cả team.
+- **Chuột phải** vào tên project → **Ẩn project này** cho gọn danh sách. Nút **👁** trên thanh Overview: tick / bỏ tick để chọn project hiển thị, "Hiện tất cả", "Ẩn tất cả" (lưu riêng trên máy bạn).
 - Ô trạng thái **Active / Close** cạnh tên file: Close = dự án đã đóng, chuyển xám và ẩn danh sách bên dưới. Chung cho cả team.
 - Dòng có ô Status trống và dòng tiêu đề lặp lại (Assignee / Status) không được đếm.
 - Tab đã chọn và mục thu gọn được nhớ riêng trên máy bạn.

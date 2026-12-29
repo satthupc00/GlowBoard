@@ -471,6 +471,21 @@
   .attlocked #offp{visibility:hidden}
   .attmode .offp{max-width:none;flex:1;border-right:0}
   .attmode .ovfoot .credit{margin-left:auto}
+  #ovEye{position:relative}
+  #ovEye.on{color:#fff;background:rgba(229,56,59,.16)}
+  .eyecnt{position:absolute;right:-3px;top:-3px;min-width:14px;height:14px;border-radius:7px;background:var(--red);color:#fff;font-size:9px;font-weight:800;font-style:normal;line-height:14px;padding:0 3px}
+  .eyecnt[hidden]{display:none}
+  .ovmenu.wide{min-width:240px;max-width:320px}
+  .ovmenu .omhead{font-size:10.5px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;padding:4px 8px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
+  .ovmenu .omsep{height:1px;background:var(--line);margin:4px 2px}
+  .ovmenu .omck{justify-content:flex-start;gap:8px}
+  .ovmenu .omck.on{background:none;color:var(--text)}
+  .ovmenu .omck.on:hover{background:var(--hover)}
+  .ovmenu .omck small{margin-left:auto}
+  .ovmenu .ombx{width:14px;height:14px;border-radius:4px;border:1.5px solid #6a6f79;flex:none;display:grid;place-items:center}
+  .ovmenu .omck.on .ombx{background:var(--red);border-color:var(--red)}
+  .ovmenu .omck.on .ombx::after{content:"";width:7px;height:3.5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+  .ovmenu .omck:not(.on) span{color:var(--mute)}
   .ovfoot{display:none}
   .ovmode #app>*:not(.canvas):not(.ovmenu):not(.offpop),.ovmode .canvas>*:not(#ovp){display:none !important}
   .ovmode #ovp{transition:none}
@@ -648,6 +663,7 @@
         <div class="ovh">
         <button class="ib icon" id="ovBack" title="Đóng Overview (Esc)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
         <div class="ovt"><b>Overview</b><div class="sub" id="ovSub"></div></div>
+        <button class="ib icon" id="ovEye" title="Chọn project hiển thị" hidden><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><i class="eyecnt" hidden></i></button>
         <button class="ovbtn" id="ovRef" title="Đọc lại tất cả file sheet ngay (script chạy mỗi phút)" hidden><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>Refresh</button>
         <button class="ib icon" id="ovSet" title="Kết nối Google Sheet (cài script / đổi folder)"><svg viewBox="0 0 24 24"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></button>
       </div>
@@ -2457,6 +2473,9 @@ function ovWaiting() {
   return Date.now() - OV.reqAt < OV_REQ_WAIT;
 }
 $("#ovRef").onclick = () => { OV.reqBase = ovIndexAt(); ovRefresh(); };
+// project ẩn khỏi danh sách: lưu riêng trên máy này (mỗi người ẩn project mình không theo dõi)
+function ovHidden() { return new Set(ovJSON("ovHidden", [])); }
+function ovSetHidden(set) { store.set("ovHidden", JSON.stringify([...set])); renderOv(); }
 function ovSorted(files) {
   const pos = new Map((OV.meta.order || []).map((id, i) => [id, i]));
   return files.slice().sort((a, b) => {
@@ -2598,6 +2617,7 @@ function renderOv() {
   $("#ovSet").classList.toggle("on", OV.setup);
   $("#ovSet").hidden = !S.teamId;
   $("#ovRef").hidden = !S.teamId || !OV.index || OV.setup;
+  if (!S.teamId || !OV.index || OV.setup) $("#ovEye").hidden = true;
   if (!S.teamId) {
     sub.textContent = "Chưa vào team";
     ovBody.innerHTML = `<div class="oempty">Mở board của team trên GlowBoard để xem Overview.</div>`;
@@ -2612,14 +2632,21 @@ function renderOv() {
   const last = Math.max(ix.at || 0, ...files.map(f => (OV.files[f.id] && OV.files[f.id].at) || 0));
   const waiting = ovWaiting();
   $("#ovRef").classList.toggle("spin", waiting); $("#ovRef").disabled = waiting;
-  sub.textContent = files.length + " file · " + (waiting ? "đang chờ script đọc lại (tối đa ~1 phút)…" : "cập nhật " + ago(last));
+  const hidden = ovHidden(), nHid = files.filter(f => hidden.has(f.id)).length;
+  const eye = $("#ovEye"), cnt = eye.querySelector(".eyecnt");
+  eye.hidden = !files.length; eye.classList.toggle("on", nHid > 0);
+  cnt.hidden = !nHid; cnt.textContent = nHid;
+  eye.title = nHid ? "Đang ẩn " + nHid + " project · bấm để chọn project hiển thị" : "Chọn project hiển thị";
+  sub.textContent = (files.length - nHid) + " file" + (nHid ? " (ẩn " + nHid + ")" : "") + " · " + (waiting ? "đang chờ script đọc lại (tối đa ~1 phút)…" : "cập nhật " + ago(last));
   const fold = ovFolded();
   let h = Date.now() - (ix.at || 0) > OV_STALE
     ? `<div class="obar">Script trên Google chưa gửi dữ liệu từ ${ovEsc(ago(ix.at || 0))}. Có thể người cài đã tắt quyền, mã team đã đổi hoặc trigger đã bị xoá → bấm &lt;&gt; để cài lại.</div>` : "";
   if (!files.length) h += `<div class="oempty">Folder${ix.folder ? " “" + ovEsc(ix.folder) + "”" : ""} chưa có file Google Sheet nào.</div>`;
   if (ovDrag && ovDrag.started) { ovDrag.pending = true; return; }   // đang kéo: vẽ lại sau khi thả
   const closedSet = new Set(OV.meta.closed || []);
+  if (files.length && nHid === files.length) h += `<div class="oempty">Đang ẩn tất cả project.<br><button class="bigbtn" data-ov="showall">Hiện tất cả</button></div>`;
   for (const meta of ovSorted(files)) {
+    if (hidden.has(meta.id)) continue;
     const fd = OV.files[meta.id], fid = ovEsc(meta.id), closed = closedSet.has(meta.id);
     const stBtn = `<button class="ost${closed ? " closed" : ""}" data-ovst="${fid}" title="Trạng thái dự án">${closed ? "Close" : "Active"}${CHEV_SVG}</button>`;
     if (closed) { h += `<div class="of closed" data-fid="${fid}"><div class="ofh" data-ovf="${fid}" title="Giữ & kéo để đổi thứ tự ưu tiên"><span class="arr"></span><span class="osheet" data-ovopen="${fid}" title="Mở file sheet">${SHEET_SVG}</span><span class="nm">${ovEsc(meta.name)}</span>${stBtn}</div></div>`; continue; }
@@ -2646,13 +2673,13 @@ function renderOv() {
     h += `</div></div></div>`;
   }
   // dữ liệu mới đến khi menu đang mở: vẽ lại rồi gắn menu vào nút mới thay vì đóng
-  const keep = ovMenu.classList.contains("show") && ovMenuBtn
+  const keep = ovMenu.classList.contains("show") && ovMenuBtn && ovBody.contains(ovMenuBtn)
     ? (ovMenuBtn.dataset.ovst ? '[data-ovst="' + ovMenuBtn.dataset.ovst + '"]' : '[data-ovtab="' + ovMenuBtn.dataset.ovtab + '"]') : null;
   ovBody.innerHTML = h;
   if (keep) {
     const nb = ovBody.querySelector(keep);
     if (nb) { ovMenuBtn = nb; nb.classList.add("open"); } else closeOvMenu();
-  }
+  } else if (ovMenu.classList.contains("show") && ovMenu.dataset.kind === "ctx") closeOvMenu();
 }
 function ovSetupHTML() {
   const folder = store.get("ovFolder") || "https://drive.google.com/drive/folders/" + OV_DEFAULT_FOLDER;
@@ -2679,6 +2706,7 @@ ovBody.addEventListener("click", e => {
   if (sb) { openOvMenu(sb); return; }
   const act = t.closest("[data-ov]");
   if (act) {
+    if (act.dataset.ov === "showall") { ovSetHidden(new Set()); return; }
     if (act.dataset.ov === "copy") {
       const raw = $("#ovFolder").value, id = ovFolderId(raw);
       if (!id) { $("#ovErr").textContent = "Link folder chưa đúng (dạng https://drive.google.com/drive/folders/…)"; return; }
@@ -2712,9 +2740,47 @@ ovBody.addEventListener("click", e => {
 
 /* menu chọn tab */
 let ovMenuBtn = null;
+function ovPlaceMenuAt(x, y) {
+  const mh = ovMenu.offsetHeight, mw = ovMenu.offsetWidth;
+  ovMenu.style.left = Math.max(6, Math.min(x, innerWidth - mw - 6)) + "px";
+  ovMenu.style.top = Math.max(6, Math.min(y, innerHeight - mh - 6)) + "px";
+}
+// nút con mắt: tick project nào thì hiện project đó
+function ovEyeMenuHTML() {
+  const files = ovSorted((OV.index && OV.index.files) || []), hidden = ovHidden();
+  return `<div class="omhead">Hiển thị project</div>
+    <button data-vis="all"><span>Hiện tất cả</span><small>${files.length}</small></button>
+    <button data-vis="none"><span>Ẩn tất cả</span></button><div class="omsep"></div>`
+    + files.map(f => `<button class="omck${hidden.has(f.id) ? "" : " on"}" data-vis="${ovEsc(f.id)}"><i class="ombx"></i><span>${ovEsc(f.name)}</span>${(OV.meta.closed || []).includes(f.id) ? "<small>Close</small>" : ""}</button>`).join("");
+}
+function openEyeMenu() {
+  const btn = $("#ovEye");
+  if (ovMenuBtn === btn && ovMenu.classList.contains("show")) { closeOvMenu(); return; }
+  closeOvMenu();
+  ovMenu.dataset.kind = "eye"; ovMenu.classList.add("wide");
+  ovMenu.innerHTML = ovEyeMenuHTML();
+  ovMenu.classList.add("show"); btn.classList.add("open"); ovMenuBtn = btn;
+  const r = btn.getBoundingClientRect();
+  ovPlaceMenuAt(r.right - ovMenu.offsetWidth, r.bottom + 4);
+}
+$("#ovEye").onclick = openEyeMenu;
+// chuột phải vào tên project: ẩn / mở file
+ovBody.addEventListener("contextmenu", e => {
+  const box = e.target.closest(".of"); if (!box || !box.dataset.fid) return;
+  e.preventDefault();
+  closeOvMenu();
+  const m = ((OV.index && OV.index.files) || []).find(x => x.id === box.dataset.fid); if (!m) return;
+  ovMenu.dataset.kind = "ctx"; ovMenu.dataset.fid = m.id;
+  ovMenu.innerHTML = `<div class="omhead">${ovEsc(m.name)}</div>
+    <button data-ctx="hide"><span>Ẩn project này</span><small>khỏi danh sách</small></button>
+    <button data-ctx="open"><span>Mở file sheet</span></button>`;
+  ovMenu.classList.add("show");
+  ovPlaceMenuAt(e.clientX, e.clientY);
+});
 function openOvMenu(btn) {
   if (ovMenuBtn === btn && ovMenu.classList.contains("show")) { closeOvMenu(); return; }
   closeOvMenu();
+  ovMenu.dataset.kind = "pick";
   if (btn.dataset.ovst) {
     const id = btn.dataset.ovst, closed = (OV.meta.closed || []).includes(id);
     ovMenu.innerHTML = `<button data-st="active" class="${closed ? "" : "on"}"><span>Active</span><small>đang làm</small></button><button data-st="close" class="${closed ? "on" : ""}"><span>Close</span><small>ẩn danh sách</small></button>`;
@@ -2731,11 +2797,28 @@ function openOvMenu(btn) {
   ovMenu.style.top = (r.bottom + 4 + mh > innerHeight - 6 ? Math.max(6, r.top - 4 - mh) : r.bottom + 4) + "px";
 }
 function closeOvMenu() {
-  ovMenu.classList.remove("show");
+  ovMenu.classList.remove("show", "wide"); ovMenu.dataset.kind = "";
   if (ovMenuBtn) ovMenuBtn.classList.remove("open");
   ovMenuBtn = null;
 }
 ovMenu.addEventListener("click", e => {
+  const v = e.target.closest("[data-vis]");
+  if (v) {
+    const files = (OV.index && OV.index.files) || [], hidden = ovHidden(), k = v.dataset.vis;
+    if (k === "all") hidden.clear();
+    else if (k === "none") files.forEach(f => hidden.add(f.id));
+    else hidden.has(k) ? hidden.delete(k) : hidden.add(k);
+    ovSetHidden(hidden);
+    ovMenu.innerHTML = ovEyeMenuHTML();                  // giữ bảng mở để tick tiếp
+    return;
+  }
+  const c = e.target.closest("[data-ctx]");
+  if (c) {
+    const id = ovMenu.dataset.fid; closeOvMenu();
+    if (c.dataset.ctx === "hide") { const h = ovHidden(); h.add(id); ovSetHidden(h); toast("Đã ẩn project · bấm 👁 để hiện lại"); }
+    else { const m = ((OV.index && OV.index.files) || []).find(x => x.id === id); if (m && m.url) send("openLink", { url: m.url }); }
+    return;
+  }
   const b = e.target.closest("[data-tab]"); if (b) { ovPickTab(ovMenu.dataset.fid, b.dataset.tab); return; }
   const st = e.target.closest("[data-st]");
   if (st) {
@@ -2746,7 +2829,7 @@ ovMenu.addEventListener("click", e => {
     ovSaveMeta({ order: OV.meta.order || [], closed: [...closed] });
   }
 });
-document.addEventListener("mousedown", e => { if (ovMenu.classList.contains("show") && !e.target.closest("#ovMenu,[data-ovtab],[data-ovst]")) closeOvMenu(); });
+document.addEventListener("mousedown", e => { if (ovMenu.classList.contains("show") && !e.target.closest("#ovMenu,[data-ovtab],[data-ovst],#ovEye")) closeOvMenu(); });
 
 /* giữ & kéo đầu mục file để đổi thứ tự ưu tiên (các file khác trượt mượt sang chỗ mới – FLIP) */
 let ovDrag = null, ovJustDragged = false;
@@ -2822,10 +2905,13 @@ function ovEndDrag(d) {
   ovJustDragged = true; setTimeout(() => { ovJustDragged = false; }, 0);
   document.body.classList.remove("ovdragging");
   d.box.style.transition = "transform .22s cubic-bezier(.22,1,.36,1)"; d.box.style.transform = "";
-  const order = [...ovBody.querySelectorAll(".of")].map(el => el.dataset.fid);
+  const vis = [...ovBody.querySelectorAll(".of")].map(el => el.dataset.fid);
+  // project đang ẩn giữ nguyên chỗ trong thứ tự ưu tiên; chỉ các project đang hiện đổi chỗ cho nhau
+  const visSet = new Set(vis); let vi = 0;
+  const order = ovSorted((OV.index && OV.index.files) || []).map(f => visSet.has(f.id) ? vis[vi++] : f.id);
   setTimeout(() => {
     d.box.classList.remove("ovlift"); d.box.style.transition = "";
-    if (order.join("|") !== d.before) ovSaveMeta({ order, closed: OV.meta.closed || [] });
+    if (vis.join("|") !== d.before) ovSaveMeta({ order, closed: OV.meta.closed || [] });
     else if (d.pending) renderOv();
   }, 230);
 }
