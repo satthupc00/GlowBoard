@@ -10,11 +10,11 @@
     <ApplicationIcon>Assets\GlowBoard.ico</ApplicationIcon>
     <Version>1.0.0</Version>
     <Company>Mondiro</Company>
-    <Product>Mondiro GlowBoard</Product>
+    <Product>M GlowBoard</Product>
     <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Copyright>Created by Mondiro</Copyright>
-    <AssemblyTitle>Mondiro GlowBoard</AssemblyTitle>
+    <AssemblyTitle>M GlowBoard</AssemblyTitle>
     <DebugType>none</DebugType>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>

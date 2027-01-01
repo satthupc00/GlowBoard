@@ -1,4 +1,4 @@
-# Mondiro GlowBoard
+# M GlowBoard
 
 Board ghi chú cho team trên Windows: cửa sổ gọn, có trên taskbar, chạy kèm khay hệ thống (system tray).
 

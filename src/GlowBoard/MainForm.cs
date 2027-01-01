@@ -22,7 +22,8 @@ namespace GlowBoard
     /// </summary>
     public sealed class MainForm : Form
     {
-        private const string AppTitle = "Mondiro GlowBoard";
+        private const string AppTitle = "M GlowBoard";
+        private const string RunName = "Mondiro GlowBoard";   // tên cũ trong mục khởi động cùng Windows: giữ nguyên để không bị chạy 2 lần
         private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
         private static readonly string DataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Mondiro", "GlowBoard");
@@ -87,16 +88,9 @@ namespace GlowBoard
             ResizeEnd += (s, e) => SaveBounds();
             _rzTimer.Tick += (s, e) => ResizeTick();
 
-            // Kiểm tra bản mới: 30 giây sau khi mở, sau đó mỗi 2 giờ.
-            // Có bản mới thì tải sẵn, đợi lúc bạn không dùng board mới khởi động lại.
-            _updateTimer.Interval = 30 * 1000;
-            _updateTimer.Tick += async (s, e) =>
-            {
-                if (_updater.StagedVersion != null) { await TryApplyUpdateAsync(); return; }
-                _updateTimer.Interval = 2 * 60 * 60 * 1000;
-                await CheckUpdateAsync(false);
-            };
-            _updateTimer.Start();
+            // Không tự kiểm tra bản mới: chỉ kiểm tra khi bấm "Kiểm tra cập nhật".
+            // Timer này chỉ chạy sau lần bấm đó, để cài nốt bản đã tải nếu lúc bấm chưa cài được.
+            _updateTimer.Tick += async (s, e) => { if (_updater.StagedVersion != null) await TryApplyUpdateAsync(); };
         }
 
         private int Scale(int px) => (int)Math.Round(px * DeviceDpi / 96.0);
@@ -166,7 +160,7 @@ namespace GlowBoard
             m.Items.Add("Đưa board về vị trí mặc định", null, (s, e) => { SetMax(false); Bounds = DefaultBounds(); SaveBounds(); ShowBoard(); });
             m.Items.Add("Kiểm tra cập nhật", null, async (s, e) => await CheckUpdateAsync(true));
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add(new ToolStripMenuItem("GlowBoard v" + Updater.CurrentVersion) { Enabled = false });
+            m.Items.Add(new ToolStripMenuItem("M GlowBoard v" + Updater.CurrentVersion) { Enabled = false });
             m.Items.Add("Thoát", null, async (s, e) => await QuitAsync());
             m.Opening += (s, e) => _autoStartItem.Checked = IsAutoStart();
             return m;
@@ -179,7 +173,7 @@ namespace GlowBoard
         private static bool IsAutoStart()
         {
             using (var k = Registry.CurrentUser.OpenSubKey(RunKey))
-                return k?.GetValue(AppTitle) != null;
+                return k?.GetValue(RunName) != null;
         }
 
         private void ToggleAutoStart()
@@ -188,8 +182,8 @@ namespace GlowBoard
             {
                 using (var k = Registry.CurrentUser.OpenSubKey(RunKey, true) ?? Registry.CurrentUser.CreateSubKey(RunKey))
                 {
-                    if (IsAutoStart()) k.DeleteValue(AppTitle, false);
-                    else k.SetValue(AppTitle, "\"" + Application.ExecutablePath + "\"");
+                    if (IsAutoStart()) k.DeleteValue(RunName, false);
+                    else k.SetValue(RunName, "\"" + Application.ExecutablePath + "\"");
                 }
             }
             catch (Exception ex) { MessageBox.Show("Không đổi được cài đặt khởi động: " + ex.Message, AppTitle); }
@@ -214,7 +208,7 @@ namespace GlowBoard
             if (!_settings.GetBool("HintShown"))
             {
                 _settings.Set("HintShown", 1); _settings.Save();
-                _tray.ShowBalloonTip(3000, AppTitle, "GlowBoard vẫn đang chạy ở khay hệ thống. Click vào icon để hiện lại board.", ToolTipIcon.Info);
+                _tray.ShowBalloonTip(3000, AppTitle, "M GlowBoard vẫn đang chạy ở khay hệ thống. Click vào icon để hiện lại board.", ToolTipIcon.Info);
             }
         }
 
@@ -384,7 +378,7 @@ namespace GlowBoard
             }
             catch (Exception ex)
             {
-                _tray.ShowBalloonTip(5000, AppTitle, "Không cài được bản cập nhật (" + ex.Message + "). Hãy giải nén GlowBoard vào thư mục không cần quyền admin, ví dụ D:\\Apps\\GlowBoard.", ToolTipIcon.Warning);
+                _tray.ShowBalloonTip(5000, AppTitle, "Không cài được bản cập nhật (" + ex.Message + "). Hãy giải nén M GlowBoard vào thư mục không cần quyền admin, ví dụ D:\\Apps\\GlowBoard.", ToolTipIcon.Warning);
                 _updateTimer.Stop();
                 return;
             }
@@ -480,14 +474,14 @@ namespace GlowBoard
             }
             catch (WebView2RuntimeNotFoundException)
             {
-                if (MessageBox.Show("GlowBoard cần Microsoft Edge WebView2 Runtime (có sẵn trên Windows 11).\n\nMở trang tải về ngay?",
+                if (MessageBox.Show("M GlowBoard cần Microsoft Edge WebView2 Runtime (có sẵn trên Windows 11).\n\nMở trang tải về ngay?",
                         AppTitle, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
                     Process.Start("https://go.microsoft.com/fwlink/p/?LinkId=2124703");
                 _quitting = true; Close(); return;
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Không khởi động được GlowBoard:\n" + ex.Message, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Không khởi động được M GlowBoard:\n" + ex.Message, AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Error);
                 _quitting = true; Close(); return;
             }
 
@@ -563,7 +557,7 @@ namespace GlowBoard
                     Post(new { type = "winMode", widget = _widget });
                     Post(new { type = "maxState", max = _maxed });
                     PostUpd(_updater.StagedVersion != null ? "new" : "idle", _updater.StagedVersion?.ToString());
-                    if (_justUpdated) Post(new { type = "toast", message = "Đã cập nhật GlowBoard lên v" + Updater.CurrentVersion });
+                    if (_justUpdated) Post(new { type = "toast", message = "Đã cập nhật M GlowBoard lên v" + Updater.CurrentVersion });
                     break;
                 case "getLegacy": Post(new { type = "legacy", text = ReadLegacyBoard() }); break;
                 case "hide":

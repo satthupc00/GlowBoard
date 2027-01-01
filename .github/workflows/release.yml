@@ -1,5 +1,5 @@
 # Mỗi lần push thay đổi của app lên GitHub: build GlowBoard và tạo Release mới.
-# App trên máy sẽ tự thấy Release mới, tải về và cập nhật.
+# App trên máy tải và cài Release mới khi người dùng bấm "Kiểm tra cập nhật".
 name: Build & Release GlowBoard
 
 on:
@@ -46,5 +46,5 @@ jobs:
         run: |
           gh release create "v$VERSION" GlowBoard_Windows_x64.zip \
             --target "$GITHUB_SHA" \
-            --title "GlowBoard v$VERSION" \
+            --title "M GlowBoard v$VERSION" \
             --notes "$(git log -1 --pretty=%B)"
