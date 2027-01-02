@@ -30,6 +30,10 @@ namespace GlowBoard
                 }
 
                 Updater.CleanupOldFiles();
+                // App chạy từ file zip, không có bộ cài: tự tạo shortcut Start Menu (trừ khi mở thẳng trong file zip)
+                string exe = Application.ExecutablePath;
+                if (exe.IndexOf(System.IO.Path.GetTempPath().TrimEnd('\\'), StringComparison.OrdinalIgnoreCase) < 0)
+                    StartMenuShortcut.Ensure("M GlowBoard", exe);
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 Application.Run(new MainForm(file, updated));
